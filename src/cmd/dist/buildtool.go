@@ -55,6 +55,7 @@ var bootstrapDirs = []string{
 	"cmd/go/internal/fmtcmd",
 	"cmd/go/internal/fsys",
 	"cmd/go/internal/generate",
+	"cmd/go/internal/githash", // Tailscale addition; see tailscale/go#150
 	"cmd/go/internal/gover",
 	"cmd/go/internal/help",
 	"cmd/go/internal/imports",
