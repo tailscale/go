@@ -1,0 +1,194 @@
+name: Build toolchain
+
+# This file is intended to be identical on every tailscale.go1.NN release
+# branch, so that we can keep cutting toolchain builds from an older
+# branch (e.g. tailscale.go1.27) while also building a newer one (e.g.
+# tailscale.go1.28) for tailscale.com's go.toolchain.next.rev. Avoid
+# hard-coding a branch name here; if you change this file, copy it to the
+# other live release branches too.
+#
+# Builds are published as GitHub releases named "build-<full commit sha>",
+# which is the URL scheme tailscale.com's tool/gocross uses to fetch a
+# toolchain for a given go.toolchain.rev or go.toolchain.next.rev.
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches:
+      - tailscale
+      # Match every release branch (tailscale.go1.27, tailscale.go1.28,
+      # etc.).
+      - 'tailscale.go1.*'
+  pull_request:
+    branches:
+      - '*'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, commit or tag to build from. If empty, the head of the branch selected in "Use workflow from" is built.
+        required: false
+        default: ''
+      skipTests:
+        description: Whether to skip tests. This should only be used in break-glass / extraordinary scenarios.
+        required: false
+        type: boolean
+        default: false
+
+env:
+  # The minimum bootstrap toolchain for building Go 1.28 is Go 1.26.0.
+  # (Go 1.27 needs Go 1.24.6.) Pin it explicitly rather than relying on
+  # whatever Go version the runner image happens to have on $PATH.
+  BOOTSTRAP_GO_VERSION: '1.26.x'
+
+jobs:
+  # resolve pins the commit SHA that every other job builds and releases.
+  # The release must be named after the full commit SHA (not a branch or
+  # tag name) for tool/gocross to find it, and resolving it once up front
+  # means a branch that moves mid-run can't produce a release whose
+  # binaries don't match its name.
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      REF: ${{ inputs.ref || github.sha }}
+    steps:
+    - name: resolve ref to commit
+      id: resolve
+      run: |
+        sha=$(gh api "repos/$GH_REPO/commits/$REF" --jq .sha)
+        echo "Building $REF => $sha"
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  test:
+    runs-on: ubuntu-24.04
+    if: ${{ !inputs.skipTests }}
+    needs: [resolve]
+    steps:
+    - name: checkout
+      uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
+      with:
+        ref: ${{ needs.resolve.outputs.sha }}
+    - name: bootstrap go
+      uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+      with:
+        go-version: ${{ env.BOOTSTRAP_GO_VERSION }}
+        cache: false
+    - name: test
+      run: cd src && GOROOT_BOOTSTRAP="$(go env GOROOT)" ./all.bash
+
+  build_release:
+    strategy:
+      matrix:
+        GOOS: ["linux", "darwin", "windows"]
+        GOARCH: ["amd64", "arm64"]
+    runs-on: ubuntu-24.04
+    if: contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+    needs: [resolve]
+    steps:
+    - name: checkout
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      with:
+        ref: ${{ needs.resolve.outputs.sha }}
+    - name: bootstrap go
+      uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+      with:
+        go-version: ${{ env.BOOTSTRAP_GO_VERSION }}
+        cache: false
+    - name: set runtime/debug.tailscaleGitRev
+      run: sed -i "s/TAILSCALE_GIT_REV_TO_BE_REPLACED_AT_BUILD_TIME/${{ needs.resolve.outputs.sha }}/" src/runtime/debug/mod.go
+    - name: build
+      run: cd src && GOROOT_BOOTSTRAP="$(go env GOROOT)" ./make.bash
+      env:
+        GOOS: "${{ matrix.GOOS }}"
+        GOARCH: "${{ matrix.GOARCH }}"
+        CGO_ENABLED: ""
+    - name: trim unnecessary bits
+      run: |
+        rm -rf pkg/*_*
+        mv pkg/tool/${{ matrix.GOOS }}_${{ matrix.GOARCH }} pkg
+        rm -rf pkg/tool/*_*
+        mv -f bin/${{ matrix.GOOS }}_${{ matrix.GOARCH }}/* bin/ || true
+        rm -rf bin/${{ matrix.GOOS }}_${{ matrix.GOARCH }}
+        mv pkg/${{ matrix.GOOS }}_${{ matrix.GOARCH }} pkg/tool
+        find . -type d -name 'testdata' -print0 | xargs -0 rm -rf
+        find . -name '*_test.go' -delete
+    - name: archive
+      run: cd .. && tar --exclude-vcs -zcf ${{ matrix.GOOS }}-${{ matrix.GOARCH }}.tar.gz go
+    - name: Set artifacts_path in env (workaround for actions/upload-artifact#176)
+      run: |
+        echo "artifacts_path=$(realpath ..)" >> $GITHUB_ENV
+    - name: save
+      uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
+      with:
+        name: ${{ matrix.GOOS }}-${{ matrix.GOARCH }}
+        path: ${{ env.artifacts_path }}/${{ matrix.GOOS }}-${{ matrix.GOARCH }}.tar.gz
+
+  # GitHub releases are now immutable: once published, assets can no
+  # longer be added or changed. So we create the release as a draft,
+  # upload all assets to the draft, and only then publish it (in the
+  # publish_release job below).
+  create_release:
+    runs-on: ubuntu-24.04
+    # By default, the "if" check here is skipped if one of the jobs in the "needs" block
+    # has been skipped. Adding `always()` ensures that we perform the check even if one
+    # of the jobs is skipped. We must check that the result of `build_release` is
+    # "success" and that `test` is one of "success" or "skipped" as a result to ensure
+    # we are only creating a release when the `test` job has suceeded or been skipped.
+    if: always() && contains(needs.build_release.result, 'success') && (contains(needs.test.result, 'success') || contains(needs.test.result, 'skipped')) && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+    needs: [resolve, test, build_release]
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+    steps:
+      - name: create draft release
+        # Release name can't be the same as tag name, sigh
+        run: |
+          gh release create "build-$SHA" \
+            --title "$SHA" \
+            --target "$SHA" \
+            --draft \
+            --prerelease
+
+  upload_release:
+    strategy:
+      matrix:
+        GOOS: ["linux", "darwin", "windows"]
+        GOARCH: ["amd64", "arm64"]
+    runs-on: ubuntu-24.04
+    # We need to do the `always()` hack here as well since the upstream `create_release` job
+    # needs it and this seems to transitively require that downstream jobs also have a similar
+    # check.
+    if: always() && contains(needs.create_release.result, 'success') && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+    needs: [resolve, create_release]
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+    steps:
+    - name: download artifact
+      uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+      with:
+        name: ${{ matrix.GOOS }}-${{ matrix.GOARCH }}
+    - name: upload artifact to draft release
+      run: |
+        gh release upload "build-$SHA" \
+          "${{ matrix.GOOS }}-${{ matrix.GOARCH }}.tar.gz"
+
+  publish_release:
+    runs-on: ubuntu-24.04
+    if: always() && contains(needs.upload_release.result, 'success') && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+    needs: [resolve, upload_release]
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+    steps:
+    - name: publish release
+      run: |
+        gh release edit "build-$SHA" --draft=false
