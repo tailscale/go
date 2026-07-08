@@ -129,6 +129,18 @@ and test commands:
 		Use -buildvcs=false to always omit version control information, or
 		-buildvcs=true to error out if version control information is available but
 		cannot be included due to a missing tool or ambiguous directory structure.
+	-cachebinary
+		Whether to store binaries produced by the linker in the build
+		cache. This avoids relinking a binary when the same binary
+		would be linked again, at the expense of a larger build cache.
+		The default value depends on the subcommand: true for
+		'go run' and false otherwise. For example, 'go test' does not
+		cache the (usually ephemeral) test binary by default, but
+		caching it can avoid repeated relinking when running the same
+		test binary repeatedly with different flags, environment, or
+		other test inputs, such as when test wrappers shard tests
+		within a package across multiple machines sharing a common
+		build cache with GOCACHEPROG.
 	-compiler name
 		name of compiler to use, as in runtime.Compiler (gccgo or gc).
 	-gccgoflags '[pattern=]arg list'
@@ -327,6 +339,9 @@ func AddBuildFlags(cmd *base.Command, mask BuildFlagMask) {
 	cmd.Flag.Var(buildCompiler{}, "compiler", "`name` of compiler to use, as in runtime.Compiler: gccgo, gc")
 	cmd.Flag.StringVar(&cfg.BuildBuildmode, "buildmode", "default", "build `mode` to use; see 'go help buildmode' for details: archive, c-archive, c-shared, default, shared, exe, pie, plugin")
 	cmd.Flag.Var((*buildvcsFlag)(&cfg.BuildBuildvcs), "buildvcs", "whether to stamp binaries with version control information: true, false, auto")
+	if mask&OmitBuildOnlyFlags == 0 {
+		cmd.Flag.Var(cacheBinaryFlag{}, "cachebinary", "whether to cache linked binaries in the build cache (default true for go run, false otherwise)")
+	}
 	cmd.Flag.Var(&load.BuildGcflags, "gcflags", "`arguments` to pass on each go tool compile invocation")
 	cmd.Flag.Var(&load.BuildGccgoflags, "gccgoflags", "`arguments` to pass on each gccgo compiler/linker invocation")
 	if mask&OmitModFlag == 0 {
@@ -422,6 +437,25 @@ func (f *buildvcsFlag) Set(s string) error {
 }
 
 func (f *buildvcsFlag) String() string { return string(*f) }
+
+// cacheBinaryFlag is the implementation of the -cachebinary flag.
+// It records whether the flag was set explicitly, because its
+// default value varies by subcommand. See cfg.CacheBinary.
+type cacheBinaryFlag struct{}
+
+func (cacheBinaryFlag) IsBoolFlag() bool { return true } // allow -cachebinary (without arguments)
+
+func (cacheBinaryFlag) Set(s string) error {
+	b, err := strconv.ParseBool(s)
+	if err != nil {
+		return errors.New("value is not a valid bool")
+	}
+	cfg.BuildCacheBinary = b
+	cfg.BuildCacheBinarySet = true
+	return nil
+}
+
+func (cacheBinaryFlag) String() string { return strconv.FormatBool(cfg.BuildCacheBinary) }
 
 // fileExtSplit expects a filename and returns the name
 // and ext (without the dot). If the file has no
