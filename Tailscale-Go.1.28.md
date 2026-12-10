@@ -244,6 +244,14 @@ go1.27.1:
       `ts27`) to the carried issues: #47, #49, #55, #58, #99, #109,
       #115, #141, #149, #150, #164, #166, #184, #195. Retitle #149 to
       `-cachebinary`.
+- [x] 2026-12-10: merged upstream master (267 commits, through
+      `aeff46aef2`); `release-branch.go1.28` still not cut. Clean
+      textual merge. One follow-up commit: upstream `97a6ae621a`
+      added a `tooltags.txt` check that the wasm.* tags end the
+      ToolTags list, which our `tailscale_go` tag (#164) broke; the
+      check now accepts a trailing tag. Rebuilt with the rev placeholder
+      replaced; tsgotest (17/17) and the in-tree tests listed under
+      Validation pass, cmd/go on a cold build cache.
 - [ ] Merge upstream `release-branch.go1.28` once it's cut at RC1, then
       the RCs, then go1.28.0.
 - [ ] If upstream makes HTTP/3 public, add an HTTP/3 hook for
