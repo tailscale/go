@@ -563,6 +563,7 @@ var (
 	testTimeout      time.Duration                     // -timeout flag
 	testV            testVFlag                         // -v flag
 	testVet          = vetFlag{flags: defaultVetFlags} // -vet flag
+	testVetConfig    bool                              // -debug-vetconfig flag
 )
 
 type testVFlag struct {
@@ -723,8 +724,17 @@ func runTest(ctx context.Context, cmd *base.Command, args []string) {
 	work.VetFlags = testVet.flags
 	work.VetExplicit = testVet.explicit
 	work.VetTool = base.Tool("vet")
+	if testVetConfig && !cfg.Experiment.VetFiles {
+		base.Fatalf("go: -debug-vetconfig requires GOEXPERIMENT=vetfiles")
+	}
 
 	pkgOpts := load.PackageOpts{ModResolveTests: true}
+	if cfg.Experiment.VetFiles && analysisLinksDeclaredAnalyzers() {
+		// Load the packages of the analyzers declared by go.vet
+		// files along with the packages under test, so that the
+		// analysis tool can be built from the same package graph.
+		pkgOpts.ModVetFileEdges = true
+	}
 	pkgs = load.PackagesAndErrors(moduleLoader, ctx, pkgOpts, pkgArgs)
 	// We *don't* call load.CheckPackageErrors here because we want to report
 	// loading errors as per-package test setup errors later.
@@ -1077,6 +1087,17 @@ func runTest(ctx context.Context, cmd *base.Command, args []string) {
 	// Link the analysis tool, if any packages need it.
 	if cfg.Experiment.VetFiles {
 		buildAnalysisTool(moduleLoader, ctx, b, pkgOpts)
+	}
+
+	// With -debug-vetconfig, build only the analysis tool, query
+	// its metadata, and print the analyzers enabled for each root
+	// package; don't build, analyze, or run the tests.
+	if cfg.Experiment.VetFiles && testVetConfig {
+		if meta := b.AnalysisMetaAction(); meta != nil {
+			b.Do(ctx, meta)
+		}
+		b.PrintVetConfig(os.Stderr)
+		return
 	}
 
 	// Order runs for coordinating start JSON prints via two mechanisms:

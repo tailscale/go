@@ -1923,6 +1923,32 @@ func BlockUntilEmptyCleanupQueue(timeout int64) bool {
 	return gcCleanups.blockUntilEmpty(timeout)
 }
 
+// QueueCleanupOnP queues f in the cleanup block of P id.
+func QueueCleanupOnP(id int, f func()) {
+	// Make sure there's a cleanup goroutine, like AddCleanup does.
+	if gcCleanups.needG() {
+		gcCleanups.createGs()
+	}
+	c := cleanupFn{
+		call: callCleanupNoArg,
+		fn:   *(**funcval)(unsafe.Pointer(&f)),
+	}
+
+	// With gcsema held the GC isn't marking, and with the world
+	// stopped no sweeper is running.
+	stw := stopTheWorldGC(stwForTestQueueCleanupOnP)
+	if id < 0 || id >= len(allp) {
+		throw("QueueCleanupOnP: invalid P id")
+	}
+	gcCleanups.enqueueOn(allp[id], c)
+	startTheWorldGC(stw)
+}
+
+func callCleanupNoArg(fn *funcval, _ unsafe.Pointer) {
+	f := *(*func())(unsafe.Pointer(&fn))
+	f()
+}
+
 func FrameStartLine(f *Frame) int {
 	return f.startLine
 }
@@ -2050,8 +2076,6 @@ func (t *TraceStackTable) Reset() {
 func TraceStack(gp *G, tab *TraceStackTable) {
 	traceStack(0, gp, (*traceStackTable)(tab))
 }
-
-var X86HasAVX = &x86HasAVX
 
 var DebugDecorateMappings = &debug.decoratemappings
 
@@ -2210,3 +2234,59 @@ func FuncNamePiecesForPrint(name string) (string, string, string, string, string
 var InHeapOrStack = inHeapOrStack
 
 func SysRSS() (rss, shared uint64, hasShared bool) { return sysRSS() }
+
+// TracebackHexdump calls tracebackHexdump on the calling goroutine's stack.
+// The frame's SP is on that stack if where is 0, below the stack if where
+// is negative, and above it if where is positive.
+func TracebackHexdump(where int) {
+	gp := getg()
+	sp := sys.GetCallerSP()
+	// Run on the system stack, as the callers of tracebackHexdump do,
+	// so that gp's stack cannot move while it is being dumped.
+	systemstack(func() {
+		frame := stkframe{sp: sp}
+		if where < 0 {
+			frame.sp = gp.stack.lo - 1<<20
+		} else if where > 0 {
+			frame.sp = gp.stack.hi + 1<<20
+		}
+		tracebackHexdump(gp.stack, &frame, 0)
+	})
+}
+
+// SpanSet is a spanSet for testing. It holds pointers without ever
+// dereferencing them, so tests may push pointers to anything.
+type SpanSet struct {
+	s spanSet
+}
+
+func NewSpanSet() *SpanSet {
+	s := new(SpanSet)
+	lockInit(&s.s.spineLock, lockRankSpanSetSpine)
+	return s
+}
+
+func (s *SpanSet) Push(p unsafe.Pointer) {
+	s.s.push((*mspan)(p))
+}
+
+func (s *SpanSet) Pop() unsafe.Pointer {
+	return unsafe.Pointer(s.s.pop())
+}
+
+// PopN pops up to len(buf) pointers into buf and returns how many.
+func (s *SpanSet) PopN(buf []unsafe.Pointer) int {
+	var spans [64]*mspan
+	n := s.s.popN(spans[:min(len(buf), len(spans))])
+	for i := range n {
+		buf[i] = unsafe.Pointer(spans[i])
+	}
+	return n
+}
+
+// Reset frees the set's memory. The set must be empty.
+func (s *SpanSet) Reset() {
+	s.s.reset()
+}
+
+const SpanSetBlockEntries = spanSetBlockEntries

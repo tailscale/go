@@ -275,14 +275,8 @@ func (check *Checker) cycleError(cycle []Object, firstInSrc bool) {
 		}
 	}
 
-	// If obj is a type alias, mark it as valid (not broken) in order to avoid follow-on errors.
 	obj := cycle[start]
 	tname, _ := obj.(*TypeName)
-	if tname != nil {
-		if a, ok := tname.Type().(*Alias); ok {
-			a.fromRHS = Typ[Invalid]
-		}
-	}
 
 	// report a more concise error for self references
 	if len(cycle) == 1 {
@@ -563,7 +557,9 @@ func (check *Checker) bound(x syntax.Expr) Type {
 	// embed it in an implicit interface so that only interface type-checking
 	// needs to take care of such type expressions.
 	if op, _ := x.(*syntax.Operation); op != nil && (op.Op == syntax.Tilde || op.Op == syntax.Or) {
-		t := check.typ(&syntax.InterfaceType{MethodList: []*syntax.Field{{Type: x}}})
+		x = &syntax.InterfaceType{MethodList: []*syntax.Field{{Type: x}}}
+		x.SetPos(x.Pos()) // for correct trace output
+		t := check.typ(x)
 		// mark t as implicit interface if all went well
 		if t, _ := t.(*Interface); t != nil {
 			t.implicit = true

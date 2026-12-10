@@ -117,7 +117,7 @@ func (gcToolchain) gc(b *Builder, a *Action, export string, importcfg, embedcfg 
 	if a.buildID != "" {
 		defaultGcFlags = append(defaultGcFlags, "-buildid", a.buildID)
 	}
-	if p.Internal.OmitDebug || cfg.Goos == "plan9" || cfg.Goarch == "wasm" {
+	if p.Internal.OmitDebug || cfg.Goos == "plan9" || cfg.Goarch == "wasm" || cfg.Goarch == "wasm32" {
 		defaultGcFlags = append(defaultGcFlags, "-dwarf=false")
 	}
 	if strings.HasPrefix(ToolchainVersion, "go1") && !strings.Contains(os.Args[0], "go_bootstrap") {
@@ -474,6 +474,19 @@ func asmArgs(a *Action, p *load.Package) []any {
 		g, err := buildcfg.ParseGoarm64(cfg.GOARM64)
 		if err == nil && g.LSE {
 			args = append(args, "-D", "GOARM64_LSE")
+		}
+	}
+
+	if cfg.Goarch == "wasm" {
+		// Define GOWASM_stackswitch from cfg.GOWASM, parsed with
+		// buildcfg.ParseGowasm so it agrees with buildcfg.GOWASM.StackSwitch
+		// in the rest of the toolchain (the legacy satconv and signext
+		// features are always enabled and get no macro). Any parse error is
+		// reported by buildcfg.Check / BuildInit; gating on err == nil here
+		// keeps this in sync with buildcfg.GogoarchTags.
+		f, err := buildcfg.ParseGowasm(cfg.GOWASM)
+		if err == nil && f.StackSwitch {
+			args = append(args, "-D", "GOWASM_stackswitch")
 		}
 	}
 
@@ -847,7 +860,7 @@ func bindingNeedsExternalLink(ldBuildmode string) bool {
 	case "c-shared", "plugin", "shared":
 		// c-archive is not listed: the external linker for a c-archive
 		// is the host archiver, not the C compiler.
-		return cfg.Goarch != "wasm"
+		return cfg.Goarch != "wasm" && cfg.Goarch != "wasm32"
 	case "pie":
 		return !platform.InternalLinkPIESupported(cfg.Goos, cfg.Goarch)
 	}

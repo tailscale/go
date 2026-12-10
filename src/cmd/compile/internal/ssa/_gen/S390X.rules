@@ -512,20 +512,20 @@
 
 // Remove zero extensions after zero extending load.
 // Note: take care that if x is spilled it is restored correctly.
-(MOV(B|H|W)Zreg x:(MOVBZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 1) => x
-(MOV(H|W)Zreg   x:(MOVHZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 2) => x
-(MOVWZreg       x:(MOVWZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 4) => x
+(MOV(B|H|W)Zreg x:(MOVBZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 1) && ssa.WidenType(x, v.Type) => x
+(MOV(H|W)Zreg   x:(MOVHZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 2) && ssa.WidenType(x, v.Type) => x
+(MOVWZreg       x:(MOVWZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 4) && ssa.WidenType(x, v.Type) => x
 
 // Remove sign extensions after sign extending load.
 // Note: take care that if x is spilled it is restored correctly.
-(MOV(B|H|W)reg x:(MOVBload    _   _)) && (x.Type.IsSigned() || x.Type.Size() == 8) => x
-(MOV(H|W)reg   x:(MOVHload    _   _)) && (x.Type.IsSigned() || x.Type.Size() == 8) => x
-(MOVWreg       x:(MOVWload    _   _)) && (x.Type.IsSigned() || x.Type.Size() == 8) => x
+(MOV(B|H|W)reg x:(MOVBload    _   _)) && (x.Type.IsSigned() || x.Type.Size() == 8) && ssa.WidenType(x, v.Type) => x
+(MOV(H|W)reg   x:(MOVHload    _   _)) && (x.Type.IsSigned() || x.Type.Size() == 8) && ssa.WidenType(x, v.Type) => x
+(MOVWreg       x:(MOVWload    _   _)) && (x.Type.IsSigned() || x.Type.Size() == 8) && ssa.WidenType(x, v.Type) => x
 
 // Remove sign extensions after zero extending load.
 // These type checks are probably unnecessary but do them anyway just in case.
-(MOV(H|W)reg x:(MOVBZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 1) => x
-(MOVWreg     x:(MOVHZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 2) => x
+(MOV(H|W)reg x:(MOVBZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 1) && ssa.WidenType(x, v.Type) => x
+(MOVWreg     x:(MOVHZload    _   _)) && (!x.Type.IsSigned() || x.Type.Size() > 2) && ssa.WidenType(x, v.Type) => x
 
 // Fold sign and zero extensions into loads.
 //
@@ -546,16 +546,6 @@
   && ssa.Clobber(x)
   => @x.Block (MOV(B|H|W)load <t> [o] {s} p mem)
 
-// Remove zero extensions after argument load.
-(MOVBZreg x:(Arg <t>)) && !t.IsSigned() && t.Size() == 1 => x
-(MOVHZreg x:(Arg <t>)) && !t.IsSigned() && t.Size() <= 2 => x
-(MOVWZreg x:(Arg <t>)) && !t.IsSigned() && t.Size() <= 4 => x
-
-// Remove sign extensions after argument load.
-(MOVBreg x:(Arg <t>)) && t.IsSigned() && t.Size() == 1 => x
-(MOVHreg x:(Arg <t>)) && t.IsSigned() && t.Size() <= 2 => x
-(MOVWreg x:(Arg <t>)) && t.IsSigned() && t.Size() <= 4 => x
-
 // Fold zero extensions into constants.
 (MOVBZreg (MOVDconst [c])) => (MOVDconst [int64( uint8(c))])
 (MOVHZreg (MOVDconst [c])) => (MOVDconst [int64(uint16(c))])
@@ -568,10 +558,13 @@
 
 // Remove zero extension of conditional move.
 // Note: only for MOVBZreg for now since it is added as part of 'if' statement lowering.
-(MOVBZreg x:(LOCGR (MOVDconst [c]) (MOVDconst [d]) _))
+(MOVBZreg x:(LOCGR y:(MOVDconst [c]) z:(MOVDconst [d]) _))
   && int64(uint8(c)) == c
   && int64(uint8(d)) == d
   && (!x.Type.IsSigned() || x.Type.Size() > 1)
+  && ssa.WidenType(y, v.Type)
+  && ssa.WidenType(z, v.Type)
+  && ssa.WidenType(x, v.Type)
   => x
 
 // Fold boolean tests into blocks.
@@ -853,7 +846,8 @@
 (LOCGR {c} x y (InvertFlags cmp)) => (LOCGR {c.ReverseComparison()} x y cmp)
 
 // replace load from same location as preceding store with copy
-(MOVDload  [off] {sym} ptr1 (MOVDstore  [off] {sym} ptr2 x _)) && ssa.IsSamePtr(ptr1, ptr2) => x
+(MOVDload  [off] {sym} ptr1 (MOVDstore  [off] {sym} ptr2 x _)) && ssa.IsSamePtr(ptr1, ptr2) && v.Type.HasPointers() == x.Type.HasPointers() => x
+(MOVDload  [off] {sym} ptr1 (MOVDstore  [off] {sym} ptr2 x mem)) && ssa.IsSamePtr(ptr1, ptr2) && v.Type.HasPointers() != x.Type.HasPointers() => @v.Args[1].Block (Convert <v.Type> x mem)
 (MOVWload  [off] {sym} ptr1 (MOVWstore  [off] {sym} ptr2 x _)) && ssa.IsSamePtr(ptr1, ptr2) => (MOVWreg x)
 (MOVHload  [off] {sym} ptr1 (MOVHstore  [off] {sym} ptr2 x _)) && ssa.IsSamePtr(ptr1, ptr2) => (MOVHreg x)
 (MOVBload  [off] {sym} ptr1 (MOVBstore  [off] {sym} ptr2 x _)) && ssa.IsSamePtr(ptr1, ptr2) => (MOVBreg x)
@@ -1369,17 +1363,14 @@
 (STM2 [i] {s} p (SRDconst [32] x) x mem) => (MOVDstore [i] {s} p x mem)
 
 // Fold bit reversal into loads.
-(MOVWBR x:(MOVWZload    [off] {sym} ptr     mem)) && x.Uses == 1 => @x.Block (MOVWZreg (MOVWBRload    [off] {sym} ptr     mem)) // need zero extension?
-(MOVWBR x:(MOVWZloadidx [off] {sym} ptr idx mem)) && x.Uses == 1 => @x.Block (MOVWZreg (MOVWBRloadidx [off] {sym} ptr idx mem)) // need zero extension?
-(MOVDBR x:(MOVDload     [off] {sym} ptr     mem)) && x.Uses == 1 => @x.Block (MOVDBRload    [off] {sym} ptr     mem)
-(MOVDBR x:(MOVDloadidx  [off] {sym} ptr idx mem)) && x.Uses == 1 => @x.Block (MOVDBRloadidx [off] {sym} ptr idx mem)
+(MOVWBR x:(MOVWZload    [off] {sym} ptr     mem)) && x.Uses == 1 && ptr.Op != ssaop.OpSB => @x.Block (MOVWZreg (MOVWBRload    [off] {sym} ptr     mem)) // need zero extension?
+(MOVDBR x:(MOVDload     [off] {sym} ptr     mem)) && x.Uses == 1 && ptr.Op != ssaop.OpSB => @x.Block (MOVDBRload    [off] {sym} ptr     mem)
 
 // Fold bit reversal into stores.
-(MOV(D|W)store    [off] {sym} ptr     r:(MOV(D|W)BR x) mem) && r.Uses == 1 => (MOV(D|W)BRstore    [off] {sym} ptr     x mem)
-(MOV(D|W)storeidx [off] {sym} ptr idx r:(MOV(D|W)BR x) mem) && r.Uses == 1 => (MOV(D|W)BRstoreidx [off] {sym} ptr idx x mem)
+(MOV(D|W)store    [off] {sym} ptr     r:(MOV(D|W)BR x) mem) && r.Uses == 1 && ptr.Op != ssaop.OpSB => (MOV(D|W)BRstore    [off] {sym} ptr     x mem)
 
 // Special bswap16 rules
-(Bswap16 x:(MOVHZload    [off] {sym} ptr     mem)) => @x.Block (MOVHZreg (MOVHBRload    [off] {sym} ptr     mem))
-(Bswap16 x:(MOVHZloadidx [off] {sym} ptr idx mem)) => @x.Block (MOVHZreg (MOVHBRloadidx [off] {sym} ptr idx mem))
-(MOVHstore    [off] {sym} ptr     (Bswap16 val) mem) => (MOVHBRstore    [off] {sym} ptr     val mem)
-(MOVHstoreidx [off] {sym} ptr idx (Bswap16 val) mem) => (MOVHBRstoreidx [off] {sym} ptr idx val mem)
+(Bswap16 x:(MOVHZload    [off] {sym} ptr     mem)) && ptr.Op != ssaop.OpSB => @x.Block (MOVHZreg (MOVHBRload    [off] {sym} ptr     mem))
+(Bswap16 x:(MOVHZload    [off] {sym} ptr:(SB) mem)) => @x.Block (MOVHZreg (MOVHBRload (MOVDaddr <ptr.Type> [off] {sym} ptr) mem))
+(MOVHstore    [off] {sym} ptr     (Bswap16 val) mem) && ptr.Op != ssaop.OpSB => (MOVHBRstore    [off] {sym} ptr     val mem)
+(MOVHstore    [off] {sym} ptr:(SB) (Bswap16 val) mem) => (MOVHBRstore (MOVDaddr <ptr.Type> [off] {sym} ptr) val mem)

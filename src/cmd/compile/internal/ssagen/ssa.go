@@ -21,6 +21,7 @@ import (
 
 	"cmd/compile/internal/abi"
 	"cmd/compile/internal/base"
+	"cmd/compile/internal/bitvec"
 	"cmd/compile/internal/ir"
 	"cmd/compile/internal/liveness"
 	"cmd/compile/internal/objw"
@@ -87,6 +88,7 @@ func InitEnv() {
 
 func InitConfig(config *ssa.Config) {
 	ssaConfig = config
+	ssaConfig.SIMDObjReg = Arch.SIMDObjReg
 
 	if Arch.SoftFloat {
 		softfloatInit()
@@ -625,7 +627,7 @@ func buildssa(compiler ssa.Compiler, fn *ir.Func, worker int, isPgoHot bool) (*s
 		for i, t := range typs {
 			o := offs[i]                // offset within parameter
 			fo := p.FrameOffset(params) // offset of parameter in frame
-			reg := ssa.ObjRegForAbiReg(p.Registers[i], s.f.Config)
+			reg := ssa.ObjRegForAbiReg(p.Registers[i], t, s.f.Config)
 			s.f.RegArgs = append(s.f.RegArgs, ssa.Spill{Reg: reg, Offset: fo + o, Type: t})
 		}
 	}
@@ -1882,6 +1884,13 @@ func (s *state) stmt(n ir.Node) {
 				if !ir.SameSafeExpr(n.X, rhs.Args[0]) || base.Flag.N != 0 {
 					break
 				}
+				// The in-place path writes the new length to n.X before
+				// storing the new elements. If an element can hold n.X
+				// itself, the element store can overwrite that header,
+				// so use the general path (issue 83501).
+				if containsSliceType(n.X.Type().Elem(), n.X.Type()) {
+					break
+				}
 				// If the slice can be SSA'd, it'll be on the stack,
 				// so there will be no write barriers,
 				// so there's no need to attempt to prevent them.
@@ -2419,6 +2428,11 @@ func (s *state) exit() *ssa.Block {
 			// the return PC, and the runtime would need to use that instead of
 			// the deferreturn retrieved from the pcln information.
 			// opendefers would remain a problem, however.
+			// On Wasm with GOWASM=stackswitch, cmd/internal/obj/wasm
+			// copies the code from this call to the RET into the
+			// function's unwind handler, so that code must be
+			// straight-line, with no branches or blocks (see
+			// appendUnwindHandler).
 			s.pushLine(s.curfn.Endlineno)
 			s.rtcall(ir.Syms.Deferreturn, true, nil)
 			s.popLine()
@@ -5766,6 +5780,15 @@ func (s *state) storeTypeScalars(t *types.Type, left, right *ssa.Value, skip ski
 		lenAddr := s.newValue1I(ssaop.OpOffPtr, s.f.Config.Types.IntPtr, s.config.PtrSize, left)
 		s.store(types.Types[types.TINT], lenAddr, len)
 	case t.IsSlice():
+		if t.Elem().NotInHeap() && skip&skipPtr == 0 {
+			// The data pointer of a slice of a not-in-heap type is
+			// not a GC pointer, so storeTypePtrs does not store it.
+			// Like a pointer to a not-in-heap type (issue 42032),
+			// it is a scalar.
+			elType := types.NewPtr(t.Elem())
+			ptr := s.newValue1(ssaop.OpSlicePtr, elType, right)
+			s.store(elType, left, ptr)
+		}
 		if skip&skipLen == 0 {
 			len := s.newValue1(ssaop.OpSliceLen, types.Types[types.TINT], right)
 			lenAddr := s.newValue1I(ssaop.OpOffPtr, s.f.Config.Types.IntPtr, s.config.PtrSize, left)
@@ -5809,6 +5832,9 @@ func (s *state) storeTypePtrs(t *types.Type, left, right *ssa.Value) {
 		ptr := s.newValue1(ssaop.OpStringPtr, s.f.Config.Types.BytePtr, right)
 		s.store(s.f.Config.Types.BytePtr, left, ptr)
 	case t.IsSlice():
+		if t.Elem().NotInHeap() {
+			break // stored by storeTypeScalars
+		}
 		elType := types.NewPtr(t.Elem())
 		ptr := s.newValue1(ssaop.OpSlicePtr, elType, right)
 		s.store(elType, left, ptr)
@@ -6826,6 +6852,16 @@ type State struct {
 
 	// wasm: The number of values on the WebAssembly stack. This is only used as a safeguard.
 	OnWasmStackSkipped int
+
+	// amd64: Where the upper bits of the vector registers may be dirty,
+	// and so need VZEROUPPER: immediately before each call, indexed by
+	// the call's Value ID, and at the end of each block, indexed by Block
+	// ID. The amd64 backend computes these the first time it needs them,
+	// and sets UpperDirtyValid when it has. They are zero (N == 0) if
+	// the function doesn't use vector registers wider than 128 bits.
+	UpperDirtyAtCall bitvec.BitVec
+	UpperDirtyAtEnd  bitvec.BitVec
+	UpperDirtyValid  bool
 }
 
 func (s *State) FuncInfo() *obj.FuncInfo {
@@ -7188,11 +7224,14 @@ func genssa(htmlWriter ssa.HTMLWriter, f *ssa.Func, pp *objw.Progs) {
 
 		// Emit values in block
 		Arch.SSAMarkMoves(&s, b)
+		if Arch.SSAGenBlockStart != nil {
+			Arch.SSAGenBlockStart(&s, b)
+		}
 		for _, v := range b.Values {
 			x := s.pp.Next
 			s.DebugFriendlySetPosFrom(v)
 
-			if v.Op.ResultInArg0() && v.ResultReg() != v.Args[0].Reg() {
+			if v.Op.ResultInArg0() && v.ResultRegBase() != v.Args[0].RegBase() {
 				v.Fatalf("input[0] and output not in same register %s", v.LongString())
 			}
 
@@ -7332,7 +7371,7 @@ func genssa(htmlWriter ssa.HTMLWriter, f *ssa.Func, pp *objw.Progs) {
 			n := o.Name
 			rts, offs := o.RegisterTypesAndOffsets()
 			for i := range o.Registers {
-				Arch.LoadRegResult(&s, f, rts[i], ssa.ObjRegForAbiReg(o.Registers[i], f.Config), n, offs[i])
+				Arch.LoadRegResult(&s, f, rts[i], ssa.ObjRegForAbiReg(o.Registers[i], rts[i], f.Config), n, offs[i])
 			}
 		}
 
@@ -7692,7 +7731,7 @@ func defframe(s *State, e *ssafn, f *ssa.Func) {
 				if partLiveArgsSpilled[nameOff{n, offs[i]}] {
 					continue // already spilled
 				}
-				reg := ssa.ObjRegForAbiReg(a.Registers[i], f.Config)
+				reg := ssa.ObjRegForAbiReg(a.Registers[i], rts[i], f.Config)
 				p = Arch.SpillArgReg(pp, p, f, rts[i], reg, n, offs[i])
 			}
 		}
@@ -8255,3 +8294,25 @@ func isStructNotSIMD(t *types.Type) bool {
 }
 
 var BoundsCheckFunc [ssa.BoundsKindCount]*obj.LSym
+
+// containsSliceType reports whether a value of type t can hold a slice
+// header that a value of the slice type st can alias, that is, whether t
+// is, or has a field or array element (directly or in nested structs and
+// arrays) that is, a slice type with the same element type as st. The
+// slice types need not be identical: a pointer to a field of type []E can
+// be converted to a pointer to a named type with underlying type []E.
+func containsSliceType(t, st *types.Type) bool {
+	switch {
+	case t.IsSlice():
+		return types.Identical(t.Elem(), st.Elem())
+	case t.IsStruct():
+		for _, f := range t.Fields() {
+			if containsSliceType(f.Type, st) {
+				return true
+			}
+		}
+	case t.IsArray():
+		return t.NumElem() > 0 && containsSliceType(t.Elem(), st)
+	}
+	return false
+}

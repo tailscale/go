@@ -18,6 +18,7 @@ import (
 	"log"
 	"maps"
 	"math/rand/v2"
+	"mime/multipart"
 	"net"
 	"net/http/internal"
 	"net/textproto"
@@ -2037,6 +2038,15 @@ func (c *conn) serve(ctx context.Context) {
 	ctx = context.WithValue(ctx, LocalAddrContextKey, c.rwc.LocalAddr())
 	var inFlightResponse *response
 	defer func() {
+		if err := recover(); err != nil {
+			// This recover catches panics from places other than the server handler
+			// such as a ConnState hook. We don't promise this behavior, but it's
+			// long-standing so we preserve it.
+			const size = 64 << 10
+			buf := make([]byte, size)
+			buf = buf[:runtime.Stack(buf, false)]
+			c.server.logf("http: panic serving %v: %v\n%s", c.remoteAddr, err, buf)
+		}
 		if inFlightResponse != nil {
 			inFlightResponse.cancelCtx()
 			inFlightResponse.disableWriteContinue(true)
@@ -2344,7 +2354,7 @@ func (h unencryptedHTTP2Request) ServeHTTP(rw ResponseWriter, req *Request) {
 	if req.RemoteAddr == "" {
 		req.RemoteAddr = h.c.RemoteAddr().String()
 	}
-	h.srv.serveHTTP(rw, req, h.srv.Handler)
+	h.srv.serveHTTP(rw, req, false, h.srv.Handler)
 }
 
 // unencryptedNetConnInTLSConn is used to pass an unencrypted net.Conn to
@@ -2414,10 +2424,26 @@ func (c *conn) serveHTTP2(ctx context.Context, sawClientPreface bool) {
 		c.bufr = nil
 	}
 
-	c.server.serveHTTP2Conn(ctx, c.rwc, c.server.Handler, sawClientPreface, nil, nil, func() {
-		c.close()
-		c.setState(c.rwc, StateClosed, runHooks)
-	})
+	c.server.serveHTTP2Conn(ctx, {
+		conn:             c.rwc,
+		handler:          c.server.Handler,
+		sawClientPreface: sawClientPreface,
+		onClose: func() {
+			c.close()
+			c.setState(c.rwc, StateClosed, runHooks)
+		}})
+}
+
+// serveHTTP2ConnOpts is defined here rather than in http2server.go,
+// because we need the type even when not including the HTTP/2 server.
+type serveHTTP2ConnOpts struct {
+	conn                  net.Conn
+	handler               Handler
+	disableOptionsHandler bool     // set to disable the OPTIONS * handler
+	sawClientPreface      bool     // set when the client preface has already been consumed
+	upgradeReq            *Request // h2c upgrade request
+	settings              []byte   // h2c upgrade settings
+	onClose               func()
 }
 
 func (w *response) sendExpectationFailed() {
@@ -3213,6 +3239,16 @@ type Server struct {
 	// otherwise responds with 200 OK and Content-Length: 0.
 	DisableGeneralOptionsHandler bool
 
+	// DisableImplicitMultipartForm, if true, disables implicit parsing of
+	// multipart/form-data form bodies.
+	// When this is set, Request.FormValue and Request.PostFormValue
+	// will never parse multipart form bodies.
+	//
+	// Request.FormFile, Request.MultipartReader, and Request.ParseMultipartForm
+	// explicitly request multipart form data, and will parse multipart forms
+	// regardless of the value of this setting.
+	DisableImplicitMultipartForm bool
+
 	// TLSConfig optionally provides a TLS configuration for use
 	// by ServeTLS and ListenAndServeTLS. Note that this value is
 	// cloned by ServeTLS and ListenAndServeTLS, so it's not
@@ -3270,6 +3306,27 @@ type Server struct {
 	// as each of them is expected to be received later as an
 	// individual trailer header line.
 	MaxHeaderValueCount int
+
+	// QueryLimits sets limits on the size of URL query parameters
+	// parsed by Request methods such as Request.ParseQuery.
+	//
+	// If zero, default limits are used as defined by url.QueryLimits.
+	// The Request.ParseQueryWithLimits method overrides the server limits.
+	QueryLimits url.QueryLimits
+
+	// PostFormLimits sets limits on the size of application/x-www-form-urlencoded
+	// forms parsed by Request methods such as Request.ParsePostForm.
+	//
+	// If zero, default limits are used as defined by PostFormLimits.
+	// The Request.ParsePostFormWithLimits method overrides the server limits.
+	PostFormLimits PostFormLimits
+
+	// MultipartFormLimits sets limits on the size of multipart/form-data
+	// forms parsed by Request methods such as Request.ParseMultipartForm.
+	//
+	// If zero, default limits are used as defined by multipart.FormLimits.
+	// The Request.ParseMultipartFormWithLimits method overrides the server limits.
+	MultipartFormLimits multipart.FormLimits
 
 	// TLSNextProto optionally specifies a function to take over
 	// ownership of the provided TLS connection when an ALPN
@@ -3574,7 +3631,7 @@ func (c ConnState) String() string {
 //
 //go:linkname badServeHTTP net/http.serverHandler.ServeHTTP
 func badServeHTTP(srv *Server, rw ResponseWriter, req *Request) {
-	srv.serveHTTP(rw, req, srv.Handler)
+	srv.serveHTTP(rw, req, false, srv.Handler)
 }
 
 // AllowQuerySemicolons returns a handler that serves requests by converting any
@@ -3819,13 +3876,17 @@ func (s *Server) ServeTLS(l net.Listener, certFile, keyFile string) error {
 //   - Panics in the handler are recovered.
 //     If the panic is not [ErrAbortHandler], the panic is logged.
 //
+// HandleRequest modifies the request to associate it with the server's parsing limits
+// ([Server.QueryLimits], [Server.PostFormLimits], [Server.MultipartFormLimits],
+// and [Server.DisableImplicitMultipartForm]).
+//
 // HandleRequest returns a non-nil error if the handler panics.
 // It returns [ErrAbortHandler] if the handler panicked with that value.
 func (s *Server) HandleRequest(w ResponseWriter, req *Request) error {
-	return s.handleRequest(w, req, s.Handler)
+	return s.handleRequest(w, req, false, s.Handler)
 }
 
-func (s *Server) handleRequest(w ResponseWriter, req *Request, h Handler) (err error) {
+func (s *Server) handleRequest(w ResponseWriter, req *Request, disableOptionsHandler bool, h Handler) (err error) {
 	didPanic := true
 	defer func() {
 		if !didPanic {
@@ -3844,16 +3905,17 @@ func (s *Server) handleRequest(w ResponseWriter, req *Request, h Handler) (err e
 		}
 		err = fmt.Errorf("http: panic serving %v: %v", req.RemoteAddr, e)
 	}()
-	s.serveHTTP(w, req, h)
+	s.serveHTTP(w, req, disableOptionsHandler, h)
 	didPanic = false
 	return nil
 }
 
-func (s *Server) serveHTTP(rw ResponseWriter, req *Request, handler Handler) {
+func (s *Server) serveHTTP(rw ResponseWriter, req *Request, disableOptionsHandler bool, handler Handler) {
+	req.server = s
 	if handler == nil {
 		handler = DefaultServeMux
 	}
-	if !s.DisableGeneralOptionsHandler && req.RequestURI == "*" && req.Method == "OPTIONS" {
+	if !s.DisableGeneralOptionsHandler && !disableOptionsHandler && req.RequestURI == "*" && req.Method == "OPTIONS" {
 		handler = globalOptionsHandler{}
 	}
 
@@ -3864,6 +3926,11 @@ func (s *Server) serveHTTP(rw ResponseWriter, req *Request, handler Handler) {
 	}()
 	handler.ServeHTTP(rw, req)
 }
+
+func (s *Server) queryLimits() url.QueryLimits              { return s.QueryLimits }
+func (s *Server) postFormLimits() PostFormLimits            { return s.PostFormLimits }
+func (s *Server) multipartFormLimits() multipart.FormLimits { return s.MultipartFormLimits }
+func (s *Server) disableImplicitMultipartForm() bool        { return s.DisableImplicitMultipartForm }
 
 func (s *Server) protocols() Protocols {
 	if s.Protocols != nil {
@@ -4077,7 +4144,7 @@ type http3ServerHandler struct {
 // ServeHTTP ensures that http3ServerHandler implements the Handler interface,
 // and gives an HTTP/3 server implementation access to the net/http handler.
 func (h *http3ServerHandler) ServeHTTP(w ResponseWriter, r *Request) {
-	h.srv.serveHTTP(w, r, h.srv.Handler)
+	h.srv.serveHTTP(w, r, false, h.srv.Handler)
 }
 
 // Addr gives an HTTP/3 server implementation the address that it should listen
@@ -4418,7 +4485,7 @@ func (h initALPNRequest) ServeHTTP(rw ResponseWriter, req *Request) {
 	if req.RemoteAddr == "" {
 		req.RemoteAddr = h.c.RemoteAddr().String()
 	}
-	h.srv.serveHTTP(rw, req, h.srv.Handler)
+	h.srv.serveHTTP(rw, req, false, h.srv.Handler)
 }
 
 // loggingConn is used for debugging.

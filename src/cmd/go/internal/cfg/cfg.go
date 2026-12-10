@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -106,6 +107,7 @@ var (
 
 	DebugActiongraph  string // -debug-actiongraph flag (undocumented, unstable)
 	DebugTrace        string // -debug-trace flag
+	DebugVetHermetic  = true // go test -debug-vethermetic: fail analyzers that access files other than their inputs, read environment variables, or change directory
 	DebugRuntimeTrace string // -debug-runtime-trace flag (undocumented, unstable)
 
 	// GoPathError is set when GOPATH is not set. it contains an
@@ -138,18 +140,20 @@ func defaultContext() build.Context {
 	ctxt.GOOS = Goos
 	ctxt.GOARCH = Goarch
 
-	// Clear the GOEXPERIMENT-based tool tags, which we will recompute later.
-	var save []string
-	for _, tag := range ctxt.ToolTags {
-		if !strings.HasPrefix(tag, "goexperiment.") {
-			save = append(save, tag)
-		}
-	}
-	ctxt.ToolTags = save
-
+	// Recompute tool tags from the effective GOARCH and GO$GOARCH (including
+	// values from go.env); computeExperiment adds the goexperiment.* tags.
 	_, archEnv, _ := GetArchEnv()
-	if archEnv != "" {
+	ctxt.ToolTags = buildcfg.GogoarchTags(Goarch, archEnv)
+	// Also add the raw GOARCH.<GO$GOARCH> tag if GogoarchTags didn't produce
+	// it, except for comma-separated settings (GOARM=7,softfloat,
+	// GOARM64=v8.0,lse, GOWASM=satconv,stackswitch): a build tag can't
+	// contain a comma, and GogoarchTags already returns the tags for the
+	// individual parts.
+	if archEnv != "" && !strings.Contains(archEnv, ",") && !slices.Contains(ctxt.ToolTags, Goarch+"."+archEnv) {
 		ctxt.ToolTags = append(ctxt.ToolTags, Goarch+"."+archEnv)
+	}
+	if _, err := buildcfg.ParseGowasm(GOWASM); err != nil && buildcfg.Error == nil {
+		buildcfg.Error = err
 	}
 
 	// The go/build rule for whether cgo is enabled is:
@@ -558,7 +562,7 @@ func GetArchEnv() (key, val string, changed bool) {
 		return "GOPPC64", GOPPC64, goPPC64Changed
 	case "riscv64":
 		return "GORISCV64", GORISCV64, goRISCV64Changed
-	case "wasm":
+	case "wasm", "wasm32":
 		return "GOWASM", GOWASM, goWASMChanged
 	}
 	return "", "", false

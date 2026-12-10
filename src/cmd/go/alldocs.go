@@ -1011,8 +1011,7 @@
 // file containing up-to-date export data for the given package,
 // and the BuildID field to the build ID of the exported package.
 // The Export file encodes complete type information for the package's
-// public API. To decode it, use the golang.org/x/tools/go/gcexportdata
-// package.
+// public API. To decode it, use the go/types/exportdata package.
 //
 // The -find flag causes list to identify the named packages but not
 // resolve their dependencies: the Imports and Deps lists will be empty.
@@ -2081,10 +2080,10 @@
 // directories, optionally recursively, to a go.work file.
 //
 // A use directive will be added to the go.work file for each argument
-// directory listed on the command line go.work file, if it exists,
-// or removed from the go.work file if it does not exist.
-// Use fails if any remaining use directives refer to modules that
-// do not exist.
+// directory listed on the command line that contains a go.mod file,
+// or removed from the go.work file if the directory has no go.mod file.
+// Use fails if an argument is not an existing directory, or if any
+// remaining use directives refer to modules that do not exist.
 //
 // Use updates the go line in go.work to specify a version at least as
 // new as all the go lines in the used modules, both preexisting ones
@@ -2093,8 +2092,9 @@
 //
 // The -r flag searches recursively for modules in the argument
 // directories, and the use command operates as if each of the directories
-// were specified as arguments. When -r is used, symlinks to directories
-// within the argument tree are ignored.
+// were specified as arguments. Use directives for directories within
+// the argument tree that no longer exist are removed. When -r is used,
+// symlinks to directories within the argument tree are ignored.
 //
 // The go command matches use paths to module directories without resolving
 // symbolic links. A use directive that names a symlink to a directory is
@@ -2220,8 +2220,8 @@
 //   - For GOARCH=riscv64,
 //     GORISCV64=rva20u64, rva22u64 and rva23u64 correspond to the riscv64.rva20u64,
 //     riscv64.rva22u64 and riscv64.rva23u64 build tags.
-//   - For GOARCH=wasm, GOWASM=satconv and signext
-//     correspond to the wasm.satconv and wasm.signext feature build tags.
+//   - For GOARCH=wasm or wasm32, GOWASM=satconv and signext
+//     correspond to the GOARCH.satconv and GOARCH.signext feature build tags.
 //
 // For GOARCH=amd64, arm, ppc64, ppc64le, and riscv64, a particular feature level
 // sets the feature build tags for all previous levels as well.
@@ -2542,6 +2542,7 @@
 //		The default is 'ar'.
 //	CC
 //		The command to use to compile C code.
+//		See 'go env CC' for the current setting.
 //	CGO_CFLAGS
 //		Flags that cgo will pass to the compiler when compiling
 //		C code.
@@ -2569,6 +2570,7 @@
 //		but for the linker.
 //	CXX
 //		The command to use to compile C++ code.
+//		See 'go env CXX' for the current setting.
 //	FC
 //		The command to use to compile Fortran code.
 //	PKG_CONFIG
@@ -2615,7 +2617,7 @@
 //		See https://github.com/riscv/riscv-profiles/blob/main/src/profiles.adoc
 //		and https://github.com/riscv/riscv-profiles/blob/main/src/rva23-profile.adoc
 //	GOWASM
-//		For GOARCH=wasm, comma-separated list of experimental WebAssembly features to use.
+//		For GOARCH=wasm or wasm32, comma-separated list of experimental WebAssembly features to use.
 //		Valid values are satconv, signext.
 //
 // Environment variables for use with code coverage:
