@@ -140,7 +140,7 @@ env GOWASM=
 env GOENV=$WORK/go.env
 cp wasm.env $GOENV
 go list -f '{{context.ToolTags}}' runtime
-stdout 'wasm\.satconv wasm\.signext wasm\.stackswitch\]'
+stdout 'wasm\.satconv wasm\.signext wasm\.stackswitch( |\])'
 ! stdout 'amd64\.|arm64\.|386\.|arm\.|mips|ppc64|riscv64'
 go list -f '{{.GoFiles}}' runtime
 stdout 'stackswitch_wasmx\.go'
