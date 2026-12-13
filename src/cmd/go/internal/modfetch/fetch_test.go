@@ -98,7 +98,8 @@ func TestUnzipVerify(t *testing.T) {
 		t.Fatalf("unzip with cached copy: got %v, want nil", err)
 	}
 
-	if err := writeZipHash(ctx, mod, "h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="); err != nil {
+	const badHash = "h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+	if err := writeZipHash(ctx, mod, badHash); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := unzip(verifyFnFails); !errors.Is(err, errVerify) {
@@ -108,8 +109,16 @@ func TestUnzipVerify(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := unzip(verifyFnPasses); err != nil {
+	// Re-unpack using a Fetcher that already cached the mismatched sum.
+	f := NewFetcher()
+	if got := f.Sum(ctx, mod); got != badHash {
+		t.Fatalf("Sum before re-unpack: got %q, want %q", got, badHash)
+	}
+	if _, err := f.Unzip(ctx, mod, zipfile, ziphash, verifyFnPasses); err != nil {
 		t.Fatal(err)
+	}
+	if got := f.Sum(ctx, mod); got != ziphash {
+		t.Fatalf("Sum after re-unpack: got %q, want %q", got, ziphash)
 	}
 	if _, err := DownloadDir(ctx, mod); err != nil {
 		t.Fatal(err)
@@ -497,4 +506,104 @@ func TestSumDBKeyTransition(t *testing.T) {
 			t.Errorf("corrupted /latest was overwritten: got %q, want %q", got, corrupt)
 		}
 	})
+}
+
+func TestSumCache(t *testing.T) {
+	ctx := t.Context()
+	mod := module.Version{Path: "example.com/sumcache", Version: "v1.0.0"}
+	const (
+		validSum1 = "h1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa="
+		validSum2 = "h1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb="
+	)
+
+	prevModCache := cfg.GOMODCACHE
+	t.Cleanup(func() {
+		cfg.GOMODCACHE = prevModCache
+	})
+
+	cache1 := t.TempDir()
+	cfg.GOMODCACHE = cache1
+	f := NewFetcher()
+
+	// A missing ziphash file returns empty string and must not be cached.
+	if got := f.Sum(ctx, mod); got != "" {
+		t.Fatalf("Sum(missing) = %q, want empty", got)
+	}
+
+	ziphashPath, err := CachePath(ctx, mod, "ziphash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(ziphashPath), 0o777); err != nil {
+		t.Fatal(err)
+	}
+
+	// An invalid ziphash file returns empty string and must not be cached.
+	if err := os.WriteFile(ziphashPath, []byte("invalid\n"), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Sum(ctx, mod); got != "" {
+		t.Fatalf("Sum(invalid) = %q, want empty", got)
+	}
+
+	// Once a valid ziphash file exists, Sum returns it and caches it.
+	if err := os.WriteFile(ziphashPath, []byte(validSum1+"\n"), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Sum(ctx, mod); got != validSum1 {
+		t.Fatalf("Sum(valid) = %q, want %q", got, validSum1)
+	}
+
+	// Removing the file on disk proves subsequent calls are served from cache.
+	if err := os.Remove(ziphashPath); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Sum(ctx, mod); got != validSum1 {
+		t.Fatalf("Sum(cached after remove) = %q, want %q", got, validSum1)
+	}
+
+	// Concurrent calls on the same Fetcher must be race-free.
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 100 {
+				if got := f.Sum(ctx, mod); got != validSum1 {
+					t.Errorf("concurrent Sum = %q, want %q", got, validSum1)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+
+	// Changing GOMODCACHE must not return a cached entry from the previous cache dir.
+	cache2 := t.TempDir()
+	cfg.GOMODCACHE = cache2
+	if got := f.Sum(ctx, mod); got != "" {
+		t.Fatalf("Sum(other GOMODCACHE missing) = %q, want empty", got)
+	}
+	ziphashPath2, err := CachePath(ctx, mod, "ziphash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(ziphashPath2), 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(ziphashPath2, []byte(validSum2+"\n"), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Sum(ctx, mod); got != validSum2 {
+		t.Fatalf("Sum(other GOMODCACHE valid) = %q, want %q", got, validSum2)
+	}
+
+	// Reset clears the sum cache.
+	cfg.GOMODCACHE = cache1
+	if got := f.Sum(ctx, mod); got != validSum1 {
+		t.Fatalf("Sum(before Reset) = %q, want %q", got, validSum1)
+	}
+	f.Reset()
+	if got := f.Sum(ctx, mod); got != "" {
+		t.Fatalf("Sum(after Reset with missing file) = %q, want empty", got)
+	}
 }

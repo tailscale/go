@@ -120,6 +120,7 @@ func (f *Fetcher) Unzip(ctx context.Context, mod module.Version, zipfile, ziphas
 			return "", err
 		}
 
+		defer f.sumCache.Delete(sumCacheKey{modcache: cfg.GOMODCACHE, mod: mod})
 		return unzip(ctx, mod, zipfile, ziphash, verify)
 	})
 }
@@ -559,6 +560,11 @@ type modSumStatus struct {
 	used, dirty bool
 }
 
+type sumCacheKey struct {
+	modcache string
+	mod      module.Version
+}
+
 // Fetcher holds a snapshot of the global state of the modfetch package.
 type Fetcher struct {
 	// path to go.sum; set by package modload
@@ -575,6 +581,8 @@ type Fetcher struct {
 	// functions of this package after they return, because it can be modified by the
 	// non-thread-safe SetState function.
 	downloadCache *par.ErrCache[module.Version, string] // version → directory;
+	// sumCache caches valid non-empty ziphash file contents.
+	sumCache *sync.Map // sumCacheKey -> string
 
 	mu       sync.Mutex
 	sumState sumState
@@ -584,6 +592,7 @@ func NewFetcher() *Fetcher {
 	f := new(Fetcher)
 	f.lookupCache = new(par.Cache[lookupCacheKey, Repo])
 	f.downloadCache = new(par.ErrCache[module.Version, string])
+	f.sumCache = new(sync.Map)
 	return f
 }
 
@@ -616,6 +625,9 @@ func (f *Fetcher) SetState(newState *Fetcher) (oldState *Fetcher) {
 	if newState.downloadCache == nil {
 		newState.downloadCache = new(par.ErrCache[module.Version, string])
 	}
+	if newState.sumCache == nil {
+		newState.sumCache = new(sync.Map)
+	}
 
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -625,6 +637,7 @@ func (f *Fetcher) SetState(newState *Fetcher) (oldState *Fetcher) {
 		workspaceGoSumFiles: f.workspaceGoSumFiles,
 		lookupCache:         f.lookupCache,
 		downloadCache:       f.downloadCache,
+		sumCache:            f.sumCache,
 		sumState:            f.sumState,
 	}
 
@@ -635,6 +648,7 @@ func (f *Fetcher) SetState(newState *Fetcher) (oldState *Fetcher) {
 	// Set (or reset) them so used can be computed properly.
 	f.lookupCache = newState.lookupCache
 	f.downloadCache = newState.downloadCache
+	f.sumCache = newState.sumCache
 	// Set, or reset all fields on goSum. If being reset to empty, it will be initialized later.
 	f.sumState = newState.sumState
 
@@ -836,6 +850,7 @@ func (f *Fetcher) checkMod(ctx context.Context, mod module.Version) {
 	if err := checkModSum(f, mod, h); err != nil {
 		base.Fatalf("%s", err)
 	}
+	f.sumCache.Store(sumCacheKey{modcache: cfg.GOMODCACHE, mod: mod}, h)
 }
 
 // goModSum returns the checksum for the go.mod contents.
@@ -983,10 +998,15 @@ func checkSumDB(mod module.Version, h string) error {
 
 // Sum returns the checksum for the downloaded copy of the given module,
 // if present in the download cache.
-func Sum(ctx context.Context, mod module.Version) string {
+func (f *Fetcher) Sum(ctx context.Context, mod module.Version) string {
 	if cfg.GOMODCACHE == "" {
 		// Do not use current directory.
 		return ""
+	}
+
+	key := sumCacheKey{modcache: cfg.GOMODCACHE, mod: mod}
+	if sum, ok := f.sumCache.Load(key); ok {
+		return sum.(string)
 	}
 
 	ziphash, err := CachePath(ctx, mod, "ziphash")
@@ -1001,7 +1021,9 @@ func Sum(ctx context.Context, mod module.Version) string {
 	if !isValidSum(data) {
 		return ""
 	}
-	return string(data)
+	sum := string(data)
+	f.sumCache.Store(key, sum)
+	return sum
 }
 
 // isValidSum returns true if data is the valid contents of a zip hash file.
