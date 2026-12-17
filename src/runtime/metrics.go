@@ -578,51 +578,52 @@ func initMetrics() {
 			},
 		},
 		"/tailscale/sched/timers/tracked:timers": {
-			compute: func(_ *statAggregate, out *metricValue) {
+			deps: makeStatDepSet(tailscaleTimerStatsDep),
+			compute: func(in *statAggregate, out *metricValue) {
 				out.kind = metricKindUint64
-				out.scalar = uint64(readTailscaleTimerCounts().tracked)
+				out.scalar = uint64(in.tailscaleTimerStats.tracked)
 			},
 		},
 		"/tailscale/sched/timers/zombies/chan:timers": {
-			compute: func(_ *statAggregate, out *metricValue) {
+			deps: makeStatDepSet(tailscaleTimerStatsDep),
+			compute: func(in *statAggregate, out *metricValue) {
 				out.kind = metricKindUint64
-				out.scalar = uint64(readTailscaleTimerCounts().zombieChans)
+				out.scalar = uint64(in.tailscaleTimerStats.zombieChans)
 			},
 		},
 		"/tailscale/sched/timers/zombies/func/created:timers": {
-			compute: func(_ *statAggregate, out *metricValue) {
+			deps: makeStatDepSet(tailscaleTimerStatsDep),
+			compute: func(in *statAggregate, out *metricValue) {
 				out.kind = metricKindUint64
-				out.scalar = tailscaleFuncZombieRead(nil)
+				out.scalar = in.tailscaleTimerStats.funcZombiesCreated
 			},
 		},
 		"/tailscale/sched/timers/zombies/func/lifetime:gc-cycles": {
-			compute: func(_ *statAggregate, out *metricValue) {
+			deps: makeStatDepSet(tailscaleTimerStatsDep),
+			compute: func(in *statAggregate, out *metricValue) {
 				hist := out.float64HistOrInit(tailscaleFuncZombieBucketBounds)
-				tailscaleFuncZombieRead(hist.counts)
+				copy(hist.counts, in.tailscaleTimerStats.funcZombieCycles[:])
 			},
 		},
 		"/tailscale/sched/timers/zombies/func/removed:timers": {
-			compute: func(_ *statAggregate, out *metricValue) {
-				var counts [tailscaleFuncZombieBuckets]uint64
-				tailscaleFuncZombieRead(counts[:])
-				var n uint64
-				for _, c := range counts {
-					n += c
-				}
+			deps: makeStatDepSet(tailscaleTimerStatsDep),
+			compute: func(in *statAggregate, out *metricValue) {
 				out.kind = metricKindUint64
-				out.scalar = n
+				out.scalar = in.tailscaleTimerStats.funcZombiesRemoved
 			},
 		},
 		"/tailscale/sched/timers/zombies/func:timers": {
-			compute: func(_ *statAggregate, out *metricValue) {
+			deps: makeStatDepSet(tailscaleTimerStatsDep),
+			compute: func(in *statAggregate, out *metricValue) {
 				out.kind = metricKindUint64
-				out.scalar = uint64(readTailscaleTimerCounts().zombieFuncs())
+				out.scalar = uint64(in.tailscaleTimerStats.zombieFuncs())
 			},
 		},
 		"/tailscale/sched/timers/zombies:timers": {
-			compute: func(_ *statAggregate, out *metricValue) {
+			deps: makeStatDepSet(tailscaleTimerStatsDep),
+			compute: func(in *statAggregate, out *metricValue) {
 				out.kind = metricKindUint64
-				out.scalar = uint64(readTailscaleTimerCounts().zombies)
+				out.scalar = uint64(in.tailscaleTimerStats.zombies)
 			},
 		},
 	}
@@ -666,12 +667,13 @@ func godebug_registerMetric(name string, read func() uint64) {
 type statDep uint
 
 const (
-	heapStatsDep  statDep = iota // corresponds to heapStatsAggregate
-	sysStatsDep                  // corresponds to sysStatsAggregate
-	cpuStatsDep                  // corresponds to cpuStatsAggregate
-	gcStatsDep                   // corresponds to gcStatsAggregate
-	finalStatsDep                // corresponds to finalStatsAggregate
-	schedStatsDep                // corresponds to schedStatsAggregate
+	heapStatsDep           statDep = iota // corresponds to heapStatsAggregate
+	sysStatsDep                           // corresponds to sysStatsAggregate
+	cpuStatsDep                           // corresponds to cpuStatsAggregate
+	gcStatsDep                            // corresponds to gcStatsAggregate
+	finalStatsDep                         // corresponds to finalStatsAggregate
+	schedStatsDep                         // corresponds to schedStatsAggregate
+	tailscaleTimerStatsDep                // corresponds to tailscaleTimerStatsAggregate
 	numStatsDeps
 )
 
@@ -963,13 +965,14 @@ func nsToSec(ns int64) float64 {
 // as a set of these aggregates that it has populated. The aggregates
 // are populated lazily by its ensure method.
 type statAggregate struct {
-	ensured    statDepSet
-	heapStats  heapStatsAggregate
-	sysStats   sysStatsAggregate
-	cpuStats   cpuStatsAggregate
-	gcStats    gcStatsAggregate
-	finalStats finalStatsAggregate
-	schedStats schedStatsAggregate
+	ensured             statDepSet
+	heapStats           heapStatsAggregate
+	sysStats            sysStatsAggregate
+	cpuStats            cpuStatsAggregate
+	gcStats             gcStatsAggregate
+	finalStats          finalStatsAggregate
+	schedStats          schedStatsAggregate
+	tailscaleTimerStats tailscaleTimerStatsAggregate
 }
 
 // ensure populates statistics aggregates determined by deps if they
@@ -996,6 +999,8 @@ func (a *statAggregate) ensure(deps *statDepSet) {
 			a.finalStats.compute()
 		case schedStatsDep:
 			a.schedStats.compute()
+		case tailscaleTimerStatsDep:
+			a.tailscaleTimerStats.compute()
 		}
 	}
 	a.ensured = a.ensured.union(missing)

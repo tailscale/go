@@ -58,10 +58,10 @@ func readTailscaleTimerCounts() (c tailscaleTimerCounts) {
 		c.zombieChans += int64(pp.timers.zombieChans.Load())
 	}
 	unlock(&allpLock)
-	// The sums can only go negative transiently, when a read straddled
-	// a stop or a heap cleanup on another P.
+	// The sums can only go negative or invert transiently, when a read
+	// straddled a stop or a heap cleanup on another P.
 	c.zombies = max(c.zombies, 0)
-	c.zombieChans = max(c.zombieChans, 0)
+	c.zombieChans = min(max(c.zombieChans, 0), c.zombies)
 	return c
 }
 
@@ -194,31 +194,53 @@ func tailscaleFuncZombieFlush(ts *timers) {
 	}
 }
 
-// tailscaleFuncZombieRead sums the per-P and global func zombie counts.
-// It returns the number of func zombies created and, if counts is
-// non-nil, fills it with the lifetime histogram, whose length must be
-// tailscaleFuncZombieBuckets. The entries of counts sum to the number of
-// func zombies removed. Like readTailscaleTimerCounts, it holds allpLock
-// so that the set of Ps cannot change under it, but reads the counters
-// without stopping the world, so the results are individually accurate
-// rather than mutually consistent.
-func tailscaleFuncZombieRead(counts []uint64) (created uint64) {
+// tailscaleTimerStatsAggregate holds a single snapshot of the Tailscale
+// timer heap gauges and func zombie lifetime counters for runtime/metrics.
+// Gathering them in one statAggregate pass avoids acquiring allpLock once
+// per sample and keeps related metrics consistent within a single
+// metrics.Read call, so for example removed always equals the sum of the
+// lifetime histogram buckets.
+type tailscaleTimerStatsAggregate struct {
+	tailscaleTimerCounts
+	funcZombiesCreated uint64
+	funcZombiesRemoved uint64
+	funcZombieCycles   [tailscaleFuncZombieBuckets]uint64
+}
+
+// compute populates a with a single pass over allp under allpLock.
+func (a *tailscaleTimerStatsAggregate) compute() {
+	*a = tailscaleTimerStatsAggregate{}
 	lock(&allpLock)
-	created = tailscaleFuncZombiesCreated.Load()
-	for i := range counts {
-		counts[i] = tailscaleFuncZombieCycles[i].Load()
+	// Read the removal histogram before the creation counter so that a
+	// zombie created and removed concurrently is not observed as removed
+	// without also being observed as created.
+	for i := range a.funcZombieCycles {
+		a.funcZombieCycles[i] = tailscaleFuncZombieCycles[i].Load()
 	}
+	a.funcZombiesCreated = tailscaleFuncZombiesCreated.Load()
 	for _, pp := range allp {
 		if pp == nil {
 			continue
 		}
-		created += pp.timers.tsFuncZombiesCreated.Load()
-		for i := range counts {
-			counts[i] += pp.timers.tsFuncZombieCycles[i].Load()
+		a.tracked += int64(pp.timers.len.Load())
+		a.zombies += int64(pp.timers.zombies.Load())
+		a.zombieChans += int64(pp.timers.zombieChans.Load())
+		for i := range a.funcZombieCycles {
+			a.funcZombieCycles[i] += pp.timers.tsFuncZombieCycles[i].Load()
 		}
+		a.funcZombiesCreated += pp.timers.tsFuncZombiesCreated.Load()
 	}
 	unlock(&allpLock)
-	return created
+	// The per-P counts are read without stopping the world, so a read
+	// straddling a stop or heap sweep can briefly see negative or inverted
+	// counts. Clamp them so the derived gauges stay self-consistent.
+	a.zombies = max(a.zombies, 0)
+	a.zombieChans = min(max(a.zombieChans, 0), a.zombies)
+	var removed uint64
+	for _, c := range a.funcZombieCycles {
+		removed += c
+	}
+	a.funcZombiesRemoved = removed
 }
 
 // releaseTimer implements time.(*Timer).TailscaleRelease.
