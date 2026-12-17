@@ -7,9 +7,21 @@ package runtime_test
 import (
 	"runtime"
 	"runtime/metrics"
+	"sync"
 	"testing"
 	"time"
 )
+
+// tsSweepZombies forces the single P to sweep any pre-existing zombies out of
+// its timer heap. The caller must have set GOMAXPROCS(1). Resetting a heaped
+// timer to an immediate deadline sets minWhenModified, so the next timers.check
+// runs timers.adjust and removes all zombies before firing the timer.
+func tsSweepZombies() {
+	done := make(chan struct{})
+	tm := time.AfterFunc(time.Hour, func() { close(done) })
+	tm.Reset(1)
+	<-done
+}
 
 // tsTimerCounts holds one reading of the Tailscale timer metrics.
 type tsTimerCounts struct {
@@ -38,52 +50,60 @@ func readTSTimerCounts(t *testing.T) tsTimerCounts {
 // TestTailscaleTimerMetricsFunc checks that stopped AfterFunc timers
 // show up as func zombies.
 func TestTailscaleTimerMetricsFunc(t *testing.T) {
-	// The owning P sweeps zombies out of its heap when they exceed a
-	// quarter of it, so keep four live timers per stopped one. Creating
-	// them interleaved spreads the zombies through the heap so that a
-	// stray timer add on the same P, which trims one zombie off the
-	// heap's tail, can cost at most one of them.
+	// Pin to one P so that all timers share one heap and no other P sweeps
+	// unrelated zombies between before and after readings.
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+
 	const n = 20
-	var live, stopped []*time.Timer
+	var live []*time.Timer
 	defer func() {
 		for _, tm := range live {
 			tm.Stop()
 		}
 	}()
-	for range n {
-		for range 4 {
-			live = append(live, time.AfterFunc(time.Hour, func() {}))
+
+	const attempts = 3
+	for attempt := 1; attempt <= attempts; attempt++ {
+		tsSweepZombies()
+		var stopped []*time.Timer
+		// Bracket each stopped timer with live timers so that no stopped timer
+		// sits at the head or tail of the heap (where cleanHead trims zombies)
+		// and zombies stay at or under a fifth of the heap.
+		for range n {
+			for range 2 {
+				live = append(live, time.AfterFunc(time.Hour, func() {}))
+			}
+			stopped = append(stopped, time.AfterFunc(time.Hour, func() {}))
+			for range 2 {
+				live = append(live, time.AfterFunc(time.Hour, func() {}))
+			}
 		}
-		stopped = append(stopped, time.AfterFunc(time.Hour, func() {}))
-	}
 
-	before := readTSTimerCounts(t)
-	for _, tm := range stopped {
-		if !tm.Stop() {
-			t.Fatal("Stop = false; want true")
+		before := readTSTimerCounts(t)
+		for _, tm := range stopped {
+			if !tm.Stop() {
+				t.Fatal("Stop = false; want true")
+			}
 		}
-	}
-	after := readTSTimerCounts(t)
-	t.Logf("before: %+v", before)
-	t.Logf("after:  %+v", after)
+		after := readTSTimerCounts(t)
+		total, zombies := runtime.TailscaleNumTimers()
+		t.Logf("attempt %d: before: %+v", attempt, before)
+		t.Logf("attempt %d: after:  %+v (TailscaleNumTimers: total=%d zombies=%d)", attempt, after, total, zombies)
 
-	if got := after.funcs - before.funcs; got < n-1 {
-		t.Errorf("func zombies grew by %d after stopping %d AfterFunc timers; want at least %d", got, n, n-1)
-	}
-	if got := after.zombies - before.zombies; got < n-1 {
-		t.Errorf("zombies grew by %d after stopping %d AfterFunc timers; want at least %d", got, n, n-1)
-	}
-	if after.tracked < 5*n {
-		t.Errorf("tracked = %d; want at least the %d timers this test created", after.tracked, 5*n)
-	}
-	if after.zombies < after.chans || after.zombies < after.funcs {
-		t.Errorf("zombies = %d, less than chan (%d) or func (%d) zombies", after.zombies, after.chans, after.funcs)
-	}
+		if after.zombies < after.chans || after.zombies < after.funcs || after.chans+after.funcs != after.zombies {
+			t.Errorf("inconsistent zombie counts: zombies=%d chans=%d funcs=%d", after.zombies, after.chans, after.funcs)
+		}
 
-	total, zombies := runtime.TailscaleNumTimers()
-	if int64(total) < 5*n || int64(zombies) < n-1 {
-		t.Errorf("TailscaleNumTimers = %d, %d; want at least %d, %d", total, zombies, 5*n, n-1)
+		if after.funcs-before.funcs >= n &&
+			after.zombies-before.zombies >= n &&
+			after.tracked >= 5*n &&
+			int64(total) >= 5*n &&
+			int64(zombies) >= n {
+			return
+		}
+		t.Logf("attempt %d: zombies were swept before metrics read; retrying", attempt)
 	}
+	t.Fatalf("no attempt out of %d observed %d func zombies", attempts, n)
 }
 
 // TestTailscaleTimerMetricsChan checks that a channel timer whose
@@ -93,12 +113,15 @@ func TestTailscaleTimerMetricsFunc(t *testing.T) {
 // goroutine has parked, so the test polls the tracked count and retries
 // if it guessed wrong.
 func TestTailscaleTimerMetricsChan(t *testing.T) {
+	// Pin to one P so that the spawned goroutine adds its channel timer to
+	// the same padded heap rather than an empty P whose quarter-rule sweep
+	// would remove the zombie immediately.
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	tsSweepZombies()
+
 	// Live padding timers keep the one zombie this test creates per
 	// attempt under a quarter of the heap, so the owning P does not sweep
-	// it before the test reads the metrics. Adding a batch after each
-	// attempt also buries that attempt's zombie under live timers, so the
-	// next attempt's timer add does not trim it off the heap's tail and
-	// cancel out the count the test is looking for.
+	// it before the test reads the metrics.
 	var pad []*time.Timer
 	defer func() {
 		for _, tm := range pad {
@@ -140,8 +163,13 @@ func TestTailscaleTimerMetricsChan(t *testing.T) {
 			close(done)
 			<-exited
 			tm.Stop()
+			tsSweepZombies()
 			continue
 		}
+
+		// Bury the newly heaped channel timer under a live timer so it does
+		// not sit at the tail of the heap where cleanHead would trim it.
+		pad = append(pad, time.AfterFunc(time.Hour, func() {}))
 
 		// Waking the goroutine through done, rather than by the timer
 		// firing, leaves the timer in the heap marked as a zombie.
@@ -155,6 +183,8 @@ func TestTailscaleTimerMetricsChan(t *testing.T) {
 			return
 		}
 		t.Logf("attempt %d: chan zombies did not grow; retrying", attempt)
+		tsSweepZombies()
+		addPad()
 	}
 	t.Fatalf("no chan zombie observed in %d attempts", attempts)
 }
@@ -211,19 +241,22 @@ func (st tsFuncZombieStats) lasted(lo, hi uint32) uint64 {
 	return n
 }
 
-// tsPaddedStoppedTimers creates n stopped AfterFunc timers, each buried
-// among four live ones as in TestTailscaleTimerMetricsFunc, so that the
-// zombies stay under a quarter of the heap and are not swept before the
-// test reads the metrics. It appends the live timers to *live for the
-// caller to stop later and returns the stopped ones.
+// tsPaddedStoppedTimers creates n stopped AfterFunc timers, each bracketed by
+// live timers, so that no stopped timer sits at the head or tail of the heap
+// (where cleanHead trims zombies on any timer add) and zombies stay under a
+// quarter of the heap so check does not force-sweep them. It appends the live
+// timers to *live for the caller to stop later and returns the stopped ones.
 func tsPaddedStoppedTimers(t *testing.T, n int, live *[]*time.Timer) []*time.Timer {
 	t.Helper()
 	var stopped []*time.Timer
 	for range n {
-		for range 4 {
+		for range 2 {
 			*live = append(*live, time.AfterFunc(time.Hour, func() {}))
 		}
 		stopped = append(stopped, time.AfterFunc(time.Hour, func() {}))
+		for range 2 {
+			*live = append(*live, time.AfterFunc(time.Hour, func() {}))
+		}
 	}
 	for _, tm := range stopped {
 		if !tm.Stop() {
@@ -241,6 +274,8 @@ func tsPaddedStoppedTimers(t *testing.T, n int, live *[]*time.Timer) []*time.Tim
 // heap, so an attempt can lose its zombies early; the test retries in
 // that case.
 func TestTailscaleFuncZombieLifetime(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+
 	const n = 20
 	const gcs = 3
 	var live []*time.Timer
@@ -252,6 +287,7 @@ func TestTailscaleFuncZombieLifetime(t *testing.T) {
 
 	const attempts = 3
 	for attempt := 1; attempt <= attempts; attempt++ {
+		tsSweepZombies()
 		before := readTSFuncZombieStats(t)
 		cycles0 := runtime.TailscaleGCCycles()
 		stopped := tsPaddedStoppedTimers(t, n, &live)
@@ -269,10 +305,6 @@ func TestTailscaleFuncZombieLifetime(t *testing.T) {
 		for range gcs {
 			runtime.GC()
 		}
-		cycles1 := runtime.TailscaleGCCycles()
-		if cycles1-cycles0 < gcs {
-			t.Fatalf("GC cycles advanced by %d over %d runtime.GC calls", cycles1-cycles0, gcs)
-		}
 
 		// Resetting a stopped timer unmarks the zombie and so ends its
 		// hold on the function, which is a removal for the histogram.
@@ -280,6 +312,12 @@ func TestTailscaleFuncZombieLifetime(t *testing.T) {
 			if tm.Reset(time.Hour) {
 				t.Fatal("Reset of a stopped timer = true; want false")
 			}
+		}
+		// Read cycles1 after Reset so any GC cycle that began between
+		// runtime.GC and Reset is included in the expected upper bound.
+		cycles1 := runtime.TailscaleGCCycles()
+		if cycles1-cycles0 < gcs {
+			t.Fatalf("GC cycles advanced by %d over %d runtime.GC calls", cycles1-cycles0, gcs)
 		}
 		live = append(live, stopped...)
 		after := readTSFuncZombieStats(t)
@@ -303,6 +341,9 @@ func TestTailscaleFuncZombieLifetime(t *testing.T) {
 // TestTailscaleFuncZombieLifetimeImmediate checks that a stopped timer
 // reset before the next GC cycle lands in the histogram's first bucket.
 func TestTailscaleFuncZombieLifetimeImmediate(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	tsSweepZombies()
+
 	const n = 20
 	var live []*time.Timer
 	defer func() {
@@ -329,27 +370,36 @@ func TestTailscaleFuncZombieLifetimeImmediate(t *testing.T) {
 // TestTailscaleFuncZombieRelease checks that TailscaleRelease on an
 // already stopped timer records the end of the zombie's lifetime.
 func TestTailscaleFuncZombieRelease(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+
 	var live []*time.Timer
 	defer func() {
 		for _, tm := range live {
 			tm.Stop()
 		}
 	}()
-	before := readTSFuncZombieStats(t)
-	cycles0 := runtime.TailscaleGCCycles()
-	stopped := tsPaddedStoppedTimers(t, 1, &live)
-	runtime.GC()
-	cycles1 := runtime.TailscaleGCCycles()
-	if stopped[0].TailscaleRelease() {
-		t.Error("TailscaleRelease of a stopped timer = true; want false")
+
+	const attempts = 3
+	for attempt := 1; attempt <= attempts; attempt++ {
+		tsSweepZombies()
+		before := readTSFuncZombieStats(t)
+		cycles0 := runtime.TailscaleGCCycles()
+		stopped := tsPaddedStoppedTimers(t, 1, &live)
+		runtime.GC()
+		if stopped[0].TailscaleRelease() {
+			t.Error("TailscaleRelease of a stopped timer = true; want false")
+		}
+		cycles1 := runtime.TailscaleGCCycles()
+		after := readTSFuncZombieStats(t)
+		if got := after.removed - before.removed; got < 1 {
+			t.Fatalf("removed grew by %d after releasing a stopped timer; want at least 1", got)
+		}
+		if got := after.lasted(1, cycles1-cycles0) - before.lasted(1, cycles1-cycles0); got >= 1 {
+			return
+		}
+		t.Logf("attempt %d: no zombie recorded as lasting 1..%d cycles after releasing a stopped timer; counts %v -> %v; retrying", attempt, cycles1-cycles0, before.lifetime.Counts, after.lifetime.Counts)
 	}
-	after := readTSFuncZombieStats(t)
-	if got := after.removed - before.removed; got < 1 {
-		t.Errorf("removed grew by %d after releasing a stopped timer; want at least 1", got)
-	}
-	if got := after.lasted(1, cycles1-cycles0) - before.lasted(1, cycles1-cycles0); got < 1 {
-		t.Errorf("no zombie recorded as lasting 1..%d cycles after releasing a stopped timer; counts %v -> %v", cycles1-cycles0, before.lifetime.Counts, after.lifetime.Counts)
-	}
+	t.Fatalf("no attempt out of %d saw a released stopped timer last at least 1 GC cycle", attempts)
 }
 
 // TestTailscaleFuncZombieFlush checks that the cumulative counts survive
@@ -379,4 +429,84 @@ func TestTailscaleFuncZombieFlush(t *testing.T) {
 	if after.removed < before.removed {
 		t.Errorf("removed went from %d to %d across a GOMAXPROCS change", before.removed, after.removed)
 	}
+}
+
+// TestTailscaleTimerMetricsConcurrentConsistency checks that a single
+// metrics.Read of all Tailscale timer metrics returns mutually consistent
+// values even under concurrent multi-P timer churn.
+func TestTailscaleTimerMetricsConcurrentConsistency(t *testing.T) {
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	workers := max(runtime.GOMAXPROCS(0), 2)
+	for i := range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if i == 0 {
+				// Churn channel zombies by parking on a timer channel and
+				// waking through another case.
+				for {
+					select {
+					case <-stop:
+						return
+					default:
+					}
+					ct := time.NewTimer(time.Hour)
+					done := make(chan struct{})
+					go func() { close(done) }()
+					select {
+					case <-ct.C:
+					case <-done:
+					}
+					ct.Stop()
+				}
+			}
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				tm := time.AfterFunc(time.Hour, func() {})
+				tm.Stop()
+				tm.Reset(time.Nanosecond)
+				tm.Stop()
+			}
+		}()
+	}
+
+	s := []metrics.Sample{
+		{Name: "/tailscale/sched/timers/tracked:timers"},
+		{Name: "/tailscale/sched/timers/zombies:timers"},
+		{Name: "/tailscale/sched/timers/zombies/chan:timers"},
+		{Name: "/tailscale/sched/timers/zombies/func:timers"},
+		{Name: "/tailscale/sched/timers/zombies/func/created:timers"},
+		{Name: "/tailscale/sched/timers/zombies/func/removed:timers"},
+		{Name: "/tailscale/sched/timers/zombies/func/lifetime:gc-cycles"},
+	}
+	for range 2000 {
+		metrics.Read(s)
+		zombies := s[1].Value.Uint64()
+		chans := s[2].Value.Uint64()
+		funcs := s[3].Value.Uint64()
+		created := s[4].Value.Uint64()
+		removed := s[5].Value.Uint64()
+		hist := s[6].Value.Float64Histogram()
+
+		if chans+funcs != zombies {
+			t.Errorf("chans (%d) + funcs (%d) != zombies (%d)", chans, funcs, zombies)
+		}
+		var sum uint64
+		for _, c := range hist.Counts {
+			sum += c
+		}
+		if sum != removed {
+			t.Errorf("lifetime histogram counts sum to %d; removed = %d", sum, removed)
+		}
+		if created < removed {
+			t.Errorf("created (%d) < removed (%d)", created, removed)
+		}
+	}
+	close(stop)
+	wg.Wait()
 }
