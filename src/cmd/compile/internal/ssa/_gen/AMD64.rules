@@ -1487,7 +1487,7 @@
 
 (MOVQstoreconst [c] {s} p1 x:(MOVQstoreconst [a] {s} p0 mem))
   && x.Uses == 1
-  && sequentialAddresses(p0, p1, int64(a.Off()+8-c.Off()))
+  && sequentialAddresses(p0, p1, a.Off64()+8-c.Off64())
   && a.Val() == 0
   && c.Val() == 0
   && ssa.SetPos(v, x.Pos)
@@ -1495,7 +1495,7 @@
   => (MOVOstoreconst [ssa.MakeValAndOff(0,a.Off())] {s} p0 mem)
 (MOVQstoreconst [a] {s} p0 x:(MOVQstoreconst [c] {s} p1 mem))
   && x.Uses == 1
-  && sequentialAddresses(p0, p1, int64(a.Off()+8-c.Off()))
+  && sequentialAddresses(p0, p1, a.Off64()+8-c.Off64())
   && a.Val() == 0
   && c.Val() == 0
   && ssa.SetPos(v, x.Pos)
@@ -1688,7 +1688,7 @@
 (MOVLQSXload [off] {sym} (SB) _) && ssa.SymIsRO(sym) => (MOVQconst [int64(int32(ssa.Read32(sym, int64(off), config.Ctxt.Arch.ByteOrder)))])
 
 
-(MOVOstore [dstOff] {dstSym} ptr (MOVOload [srcOff] {srcSym} (SB) _) mem) && ssa.SymIsRO(srcSym) =>
+(MOVOstore [dstOff] {dstSym} ptr (MOVOload [srcOff] {srcSym} (SB) _) mem) && ssa.SymIsRO(srcSym) && ssa.Is32Bit(int64(dstOff)+8) =>
   (MOVQstore [dstOff+8] {dstSym} ptr (MOVQconst [int64(ssa.Read64(srcSym, int64(srcOff)+8, config.Ctxt.Arch.ByteOrder))])
     (MOVQstore [dstOff] {dstSym} ptr (MOVQconst [int64(ssa.Read64(srcSym, int64(srcOff), config.Ctxt.Arch.ByteOrder))]) mem))
 

@@ -107,6 +107,7 @@ var (
 
 	DebugActiongraph  string // -debug-actiongraph flag (undocumented, unstable)
 	DebugTrace        string // -debug-trace flag
+	DebugVetProfile   string // go test -debug-vetprofile: directory into which the analysis profile is written, if enabled
 	DebugVetHermetic  = true // go test -debug-vethermetic: fail analyzers that access files other than their inputs, read environment variables, or change directory
 	DebugRuntimeTrace string // -debug-runtime-trace flag (undocumented, unstable)
 
@@ -562,7 +563,7 @@ func GetArchEnv() (key, val string, changed bool) {
 		return "GOPPC64", GOPPC64, goPPC64Changed
 	case "riscv64":
 		return "GORISCV64", GORISCV64, goRISCV64Changed
-	case "wasm", "wasm32":
+	case "wasm":
 		return "GOWASM", GOWASM, goWASMChanged
 	}
 	return "", "", false

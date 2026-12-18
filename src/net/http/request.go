@@ -427,6 +427,8 @@ type Request struct {
 		multipartFormLimits() multipart.FormLimits
 		disableImplicitMultipartForm() bool
 	}
+
+	formParsed bool // have we set req.Form?
 }
 
 // Context returns the request's context. To change the context, use
@@ -597,17 +599,25 @@ func (r *Request) MultipartReader() (*multipart.Reader, error) {
 	return r.multipartReader(true)
 }
 
+var errMissingFormBody = errors.New("missing form body")
+
 func (r *Request) multipartReader(allowMixed bool) (*multipart.Reader, error) {
 	paramset := []mediatype.Param{{Name: "boundary"}}
 	d, err := parseContentType(r.Header, paramset)
+	// The exact sequence of checking for a missing Content-Type header,
+	// a nil r.Body, and the wrong Content-Type is historical behavior
+	// frozen here in amber for Hyrum's Law reasons.
+	if err == nil && d == "" {
+		return nil, ErrNotMultipart
+	}
+	if r.Body == nil {
+		return nil, errMissingFormBody
+	}
 	if err != nil || !(d == "multipart/form-data" || allowMixed && d == "multipart/mixed") {
 		return nil, ErrNotMultipart
 	}
 	if !paramset[0].IsSet {
 		return nil, ErrMissingBoundary
-	}
-	if r.Body == nil {
-		return nil, errors.New("missing form body")
 	}
 	return multipart.NewReader(r.Body, paramset[0].Value), nil
 }
@@ -1371,6 +1381,9 @@ func copyValues(dst, src url.Values) {
 }
 
 func maybeParsePostForm(r *Request) (vs url.Values, err error) {
+	if r.Body == nil {
+		return nil, errMissingFormBody
+	}
 	contentType, err := parseContentType(r.Header, nil)
 	if err != nil {
 		return nil, err
@@ -1406,10 +1419,7 @@ func parsePostForm(r *Request, limits PostFormLimits) (vs url.Values, err error)
 	if limits.MaxMemory < 0 || limits.MaxValueCount < 0 {
 		return nil, errors.New("http: post form parsing disabled by PostFormLimits")
 	}
-	if r.Body == nil {
-		return nil, errors.New("missing form body")
-	}
-	if r.Body == NoBody {
+	if r.Body == nil || r.Body == NoBody {
 		return {}, nil
 	}
 	maxMemory := limits.MaxMemory
@@ -1457,10 +1467,21 @@ func (r *Request) ParseForm() error {
 		}
 	}
 	if r.Form == nil {
+		// If the user previously called ParseForm and set r.Form = nil to
+		// trigger a reparse, r.Query may still be set. Clear it so we reparse
+		// query parameters.
+		//
+		// We only do this if r.formParsed is set, so if the user calls
+		// ParseQueryWithLimits followed by ParseForm, the form will use the
+		// previous limits.
+		if r.formParsed {
+			r.Query = nil
+		}
 		if queryErr := r.ParseQuery(); err == nil {
 			err = queryErr
 		}
 		r.Form = make(url.Values)
+		r.formParsed = true
 		copyValues(r.Form, r.PostForm)
 		copyValues(r.Form, r.Query)
 	}
@@ -1548,6 +1569,9 @@ func (r *Request) ParsePostFormWithLimits(limits PostFormLimits) error {
 		limits.MaxValueCount = cmp.Or(limits.MaxValueCount, s.MaxValueCount)
 	}
 	err := func() error {
+		if r.Body == nil {
+			return errMissingFormBody
+		}
 		switch r.Method {
 		case "POST", "PUT", "PATCH":
 		default:

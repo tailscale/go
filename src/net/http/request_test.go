@@ -158,6 +158,41 @@ func TestParseFormInitializeOnError(t *testing.T) {
 	}
 }
 
+func TestParseFormReparsesQueryParameters(t *testing.T) {
+	// Users sometimes set req.Form to force reparsing of query parameters.
+	// Verify this still works.
+	req, _ := NewRequest("POST", "http://example.tld?q=1", nil)
+	if got, want := req.FormValue("q"), "1"; got != want {
+		t.Errorf(`req.FormValue("q") = %q, want %q`, got, want)
+	}
+	req.URL.RawQuery = "q=2"
+	req.Form = nil // clear req.Form to force a reparse
+	if got, want := req.FormValue("q"), "2"; got != want {
+		t.Errorf(`req.FormValue("q") = %q, want %q`, got, want)
+	}
+}
+
+func TestParseFormUsesPriorQueryLimits(t *testing.T) {
+	// Counterpoint to TestParseFormReparsesQueryParameters:
+	// If the user parsed query parameters with a limit,
+	// a subsequent call to ParseForm shouldn't undo that limit.
+	req, _ := NewRequest("POST", "http://example.tld?a=1&b=2&c=3", nil)
+	if err := req.ParseQueryWithLimits({MaxValueCount: 1}); err == nil {
+		t.Errorf("req.ParseQueryWithLimits: success, want error")
+	}
+	if len(req.Query) != 0 {
+		t.Errorf("req.Query = %q, want empty", req.Query)
+	}
+	// ParseForm shouldn't reparse the query.
+	req.ParseForm()
+	if len(req.Query) != 0 {
+		t.Errorf("req.Query = %q, want empty", req.Query)
+	}
+	if len(req.Form) != 0 {
+		t.Errorf("req.Form = %q, want empty", req.Form)
+	}
+}
+
 func TestParsePostFormWithLimits(t *testing.T) {
 	long := strings.Repeat("x", (10<<20)+10)
 	rep := func(n int) string {
@@ -171,6 +206,7 @@ func TestParsePostFormWithLimits(t *testing.T) {
 		return io.NopCloser(io.MultiReader(r...))
 	}
 	const defaultMaxMemory = 10 << 20
+	type nilBody struct{ io.ReadCloser }
 	for _, test := range []struct {
 		desc        string
 		method      string
@@ -330,6 +366,14 @@ func TestParsePostFormWithLimits(t *testing.T) {
 		bodyr:       NoBody,
 		want:        {},
 	}, {
+		// Hyrum's Law demands we return an error if req.Body is nil.
+		desc:        "nil body",
+		method:      "POST",
+		contentType: "application/x-www-form-urlencoded",
+		bodyr:       nilBody{},
+		wantError:   true,
+		want:        {},
+	}, {
 		desc:        "default limit with unlimited reader",
 		method:      "POST",
 		contentType: "application/x-www-form-urlencoded",
@@ -349,8 +393,11 @@ func TestParsePostFormWithLimits(t *testing.T) {
 	}} {
 		t.Run(test.desc, func(t *testing.T) {
 			body := test.bodyr
-			if body == nil {
+			switch body {
+			case nil:
 				body = io.NopCloser(strings.NewReader(test.body))
+			case nilBody{}:
+				body = nil
 			}
 			req := &Request{
 				Method: test.method,
@@ -571,6 +618,37 @@ func TestParseMultipartForm(t *testing.T) {
 	err = req.ParseMultipartForm(25)
 	if err != ErrNotMultipart {
 		t.Error("expected ErrNotMultipart for text/plain")
+	}
+}
+
+func TestParseMultipartFormErrors(t *testing.T) {
+	// Test historical behavior of Request.ParseMultipartForm in response to
+	// various Content-Type errors and a nil Request.Body.
+	// Not principled, other than verifying nothing changes unintentionally.
+	for _, test := range []struct {
+		contentType string
+		body        io.ReadCloser
+		wantErr     error
+	}{
+		{"", NoBody, ErrNotMultipart},
+		{"", nil, ErrNotMultipart},
+		{"text/plain", NoBody, ErrNotMultipart},
+		{"text/plain", nil, ExportErrMissingFormBody},
+		{"multipart/form-data", NoBody, ErrMissingBoundary},
+		{"multipart/form-data", nil, ExportErrMissingFormBody},
+	} {
+		req := &Request{
+			Method: "POST",
+			Header: {},
+			Body:   test.body,
+		}
+		if test.contentType != "" {
+			req.Header.Set("Content-Type", test.contentType)
+		}
+		err := req.ParseMultipartForm(25)
+		if !errors.Is(err, test.wantErr) {
+			t.Errorf("Content-Type:%q, nil body:%v: ParseMultipartForm: %v, want error %q", test.contentType, test.body == nil, err, test.wantErr)
+		}
 	}
 }
 

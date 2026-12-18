@@ -29744,7 +29744,7 @@ func rewriteValue_OpAMD64MOVOstore(v *ssa.Value) bool {
 		return true
 	}
 	// match: (MOVOstore [dstOff] {dstSym} ptr (MOVOload [srcOff] {srcSym} (SB) _) mem)
-	// cond: ssa.SymIsRO(srcSym)
+	// cond: ssa.SymIsRO(srcSym) && ssa.Is32Bit(int64(dstOff)+8)
 	// result: (MOVQstore [dstOff+8] {dstSym} ptr (MOVQconst [int64(ssa.Read64(srcSym, int64(srcOff)+8, config.Ctxt.Arch.ByteOrder))]) (MOVQstore [dstOff] {dstSym} ptr (MOVQconst [int64(ssa.Read64(srcSym, int64(srcOff), config.Ctxt.Arch.ByteOrder))]) mem))
 	for {
 		dstOff := ssa.AuxIntToInt32(v.AuxInt)
@@ -29760,7 +29760,7 @@ func rewriteValue_OpAMD64MOVOstore(v *ssa.Value) bool {
 			break
 		}
 		mem := v_2
-		if !(ssa.SymIsRO(srcSym)) {
+		if !(ssa.SymIsRO(srcSym) && ssa.Is32Bit(int64(dstOff)+8)) {
 			break
 		}
 		v.Reset(ssaop.OpAMD64MOVQstore)
@@ -30670,7 +30670,7 @@ func rewriteValue_OpAMD64MOVQstoreconst(v *ssa.Value) bool {
 		return true
 	}
 	// match: (MOVQstoreconst [c] {s} p1 x:(MOVQstoreconst [a] {s} p0 mem))
-	// cond: x.Uses == 1 && sequentialAddresses(p0, p1, int64(a.Off()+8-c.Off())) && a.Val() == 0 && c.Val() == 0 && ssa.SetPos(v, x.Pos) && ssa.Clobber(x)
+	// cond: x.Uses == 1 && sequentialAddresses(p0, p1, a.Off64()+8-c.Off64()) && a.Val() == 0 && c.Val() == 0 && ssa.SetPos(v, x.Pos) && ssa.Clobber(x)
 	// result: (MOVOstoreconst [ssa.MakeValAndOff(0,a.Off())] {s} p0 mem)
 	for {
 		c := ssa.AuxIntToValAndOff(v.AuxInt)
@@ -30686,7 +30686,7 @@ func rewriteValue_OpAMD64MOVQstoreconst(v *ssa.Value) bool {
 		}
 		mem := x.Args[1]
 		p0 := x.Args[0]
-		if !(x.Uses == 1 && sequentialAddresses(p0, p1, int64(a.Off()+8-c.Off())) && a.Val() == 0 && c.Val() == 0 && ssa.SetPos(v, x.Pos) && ssa.Clobber(x)) {
+		if !(x.Uses == 1 && sequentialAddresses(p0, p1, a.Off64()+8-c.Off64()) && a.Val() == 0 && c.Val() == 0 && ssa.SetPos(v, x.Pos) && ssa.Clobber(x)) {
 			break
 		}
 		v.Reset(ssaop.OpAMD64MOVOstoreconst)
@@ -30696,7 +30696,7 @@ func rewriteValue_OpAMD64MOVQstoreconst(v *ssa.Value) bool {
 		return true
 	}
 	// match: (MOVQstoreconst [a] {s} p0 x:(MOVQstoreconst [c] {s} p1 mem))
-	// cond: x.Uses == 1 && sequentialAddresses(p0, p1, int64(a.Off()+8-c.Off())) && a.Val() == 0 && c.Val() == 0 && ssa.SetPos(v, x.Pos) && ssa.Clobber(x)
+	// cond: x.Uses == 1 && sequentialAddresses(p0, p1, a.Off64()+8-c.Off64()) && a.Val() == 0 && c.Val() == 0 && ssa.SetPos(v, x.Pos) && ssa.Clobber(x)
 	// result: (MOVOstoreconst [ssa.MakeValAndOff(0,a.Off())] {s} p0 mem)
 	for {
 		a := ssa.AuxIntToValAndOff(v.AuxInt)
@@ -30712,7 +30712,7 @@ func rewriteValue_OpAMD64MOVQstoreconst(v *ssa.Value) bool {
 		}
 		mem := x.Args[1]
 		p1 := x.Args[0]
-		if !(x.Uses == 1 && sequentialAddresses(p0, p1, int64(a.Off()+8-c.Off())) && a.Val() == 0 && c.Val() == 0 && ssa.SetPos(v, x.Pos) && ssa.Clobber(x)) {
+		if !(x.Uses == 1 && sequentialAddresses(p0, p1, a.Off64()+8-c.Off64()) && a.Val() == 0 && c.Val() == 0 && ssa.SetPos(v, x.Pos) && ssa.Clobber(x)) {
 			break
 		}
 		v.Reset(ssaop.OpAMD64MOVOstoreconst)

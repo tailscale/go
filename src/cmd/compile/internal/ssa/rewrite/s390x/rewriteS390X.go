@@ -2768,7 +2768,7 @@ func rewriteValue_OpLsh16x16(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -2808,7 +2808,7 @@ func rewriteValue_OpLsh16x32(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -2846,7 +2846,7 @@ func rewriteValue_OpLsh16x64(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -2884,7 +2884,7 @@ func rewriteValue_OpLsh16x8(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -2924,7 +2924,7 @@ func rewriteValue_OpLsh32x16(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -2964,7 +2964,7 @@ func rewriteValue_OpLsh32x32(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -3002,7 +3002,7 @@ func rewriteValue_OpLsh32x64(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -3040,7 +3040,7 @@ func rewriteValue_OpLsh32x8(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -3080,7 +3080,7 @@ func rewriteValue_OpLsh64x16(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -3120,7 +3120,7 @@ func rewriteValue_OpLsh64x32(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -3158,7 +3158,7 @@ func rewriteValue_OpLsh64x64(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -3196,7 +3196,7 @@ func rewriteValue_OpLsh64x8(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -3236,7 +3236,7 @@ func rewriteValue_OpLsh8x16(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -3276,7 +3276,7 @@ func rewriteValue_OpLsh8x32(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -3314,7 +3314,7 @@ func rewriteValue_OpLsh8x64(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -3352,7 +3352,7 @@ func rewriteValue_OpLsh8x8(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -4230,7 +4230,7 @@ func rewriteValue_OpRsh16Ux16(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v2.AuxInt = ssa.Int64ToAuxInt(0)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v4 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v4.AddArg(y)
 		v3.AddArg(v4)
@@ -4274,7 +4274,7 @@ func rewriteValue_OpRsh16Ux32(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v2.AuxInt = ssa.Int64ToAuxInt(0)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3.AddArg(y)
 		v.AddArg3(v0, v2, v3)
 		return true
@@ -4316,7 +4316,7 @@ func rewriteValue_OpRsh16Ux64(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v2.AuxInt = ssa.Int64ToAuxInt(0)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3.AddArg(y)
 		v.AddArg3(v0, v2, v3)
 		return true
@@ -4358,7 +4358,7 @@ func rewriteValue_OpRsh16Ux8(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v2.AuxInt = ssa.Int64ToAuxInt(0)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v4 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v4.AddArg(y)
 		v3.AddArg(v4)
@@ -4399,7 +4399,7 @@ func rewriteValue_OpRsh16x16(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v2.AuxInt = ssa.Int64ToAuxInt(63)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v4 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v4.AddArg(y)
 		v3.AddArg(v4)
@@ -4441,7 +4441,7 @@ func rewriteValue_OpRsh16x32(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v2.AuxInt = ssa.Int64ToAuxInt(63)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3.AddArg(y)
 		v1.AddArg3(y, v2, v3)
 		v.AddArg2(v0, v1)
@@ -4481,7 +4481,7 @@ func rewriteValue_OpRsh16x64(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v2.AuxInt = ssa.Int64ToAuxInt(63)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3.AddArg(y)
 		v1.AddArg3(y, v2, v3)
 		v.AddArg2(v0, v1)
@@ -4521,7 +4521,7 @@ func rewriteValue_OpRsh16x8(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v2.AuxInt = ssa.Int64ToAuxInt(63)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v4 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v4.AddArg(y)
 		v3.AddArg(v4)
@@ -4562,7 +4562,7 @@ func rewriteValue_OpRsh32Ux16(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -4602,7 +4602,7 @@ func rewriteValue_OpRsh32Ux32(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -4640,7 +4640,7 @@ func rewriteValue_OpRsh32Ux64(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -4678,7 +4678,7 @@ func rewriteValue_OpRsh32Ux8(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -4715,7 +4715,7 @@ func rewriteValue_OpRsh32x16(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v1.AuxInt = ssa.Int64ToAuxInt(63)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -4752,7 +4752,7 @@ func rewriteValue_OpRsh32x32(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v1.AuxInt = ssa.Int64ToAuxInt(63)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v0.AddArg3(y, v1, v2)
 		v.AddArg2(x, v0)
@@ -4787,7 +4787,7 @@ func rewriteValue_OpRsh32x64(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v1.AuxInt = ssa.Int64ToAuxInt(63)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v0.AddArg3(y, v1, v2)
 		v.AddArg2(x, v0)
@@ -4823,7 +4823,7 @@ func rewriteValue_OpRsh32x8(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v1.AuxInt = ssa.Int64ToAuxInt(63)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -4864,7 +4864,7 @@ func rewriteValue_OpRsh64Ux16(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -4904,7 +4904,7 @@ func rewriteValue_OpRsh64Ux32(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -4942,7 +4942,7 @@ func rewriteValue_OpRsh64Ux64(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v.AddArg3(v0, v1, v2)
 		return true
@@ -4980,7 +4980,7 @@ func rewriteValue_OpRsh64Ux8(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v1.AuxInt = ssa.Int64ToAuxInt(0)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -5017,7 +5017,7 @@ func rewriteValue_OpRsh64x16(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v1.AuxInt = ssa.Int64ToAuxInt(63)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -5054,7 +5054,7 @@ func rewriteValue_OpRsh64x32(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v1.AuxInt = ssa.Int64ToAuxInt(63)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v0.AddArg3(y, v1, v2)
 		v.AddArg2(x, v0)
@@ -5089,7 +5089,7 @@ func rewriteValue_OpRsh64x64(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v1.AuxInt = ssa.Int64ToAuxInt(63)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v2.AddArg(y)
 		v0.AddArg3(y, v1, v2)
 		v.AddArg2(x, v0)
@@ -5125,7 +5125,7 @@ func rewriteValue_OpRsh64x8(v *ssa.Value) bool {
 		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v1.AuxInt = ssa.Int64ToAuxInt(63)
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v2.AuxInt = ssa.Int32ToAuxInt(64)
+		v2.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v3.AddArg(y)
 		v2.AddArg(v3)
@@ -5170,7 +5170,7 @@ func rewriteValue_OpRsh8Ux16(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v2.AuxInt = ssa.Int64ToAuxInt(0)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v4 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v4.AddArg(y)
 		v3.AddArg(v4)
@@ -5214,7 +5214,7 @@ func rewriteValue_OpRsh8Ux32(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v2.AuxInt = ssa.Int64ToAuxInt(0)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3.AddArg(y)
 		v.AddArg3(v0, v2, v3)
 		return true
@@ -5256,7 +5256,7 @@ func rewriteValue_OpRsh8Ux64(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v2.AuxInt = ssa.Int64ToAuxInt(0)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3.AddArg(y)
 		v.AddArg3(v0, v2, v3)
 		return true
@@ -5298,7 +5298,7 @@ func rewriteValue_OpRsh8Ux8(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
 		v2.AuxInt = ssa.Int64ToAuxInt(0)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v4 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v4.AddArg(y)
 		v3.AddArg(v4)
@@ -5339,7 +5339,7 @@ func rewriteValue_OpRsh8x16(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v2.AuxInt = ssa.Int64ToAuxInt(63)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v4 := b.NewValue0(v.Pos, ssaop.OpS390XMOVHZreg, typ.UInt64)
 		v4.AddArg(y)
 		v3.AddArg(v4)
@@ -5381,7 +5381,7 @@ func rewriteValue_OpRsh8x32(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v2.AuxInt = ssa.Int64ToAuxInt(63)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3.AddArg(y)
 		v1.AddArg3(y, v2, v3)
 		v.AddArg2(v0, v1)
@@ -5421,7 +5421,7 @@ func rewriteValue_OpRsh8x64(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v2.AuxInt = ssa.Int64ToAuxInt(63)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v3.AddArg(y)
 		v1.AddArg3(y, v2, v3)
 		v.AddArg2(v0, v1)
@@ -5461,7 +5461,7 @@ func rewriteValue_OpRsh8x8(v *ssa.Value) bool {
 		v2 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, y.Type)
 		v2.AuxInt = ssa.Int64ToAuxInt(63)
 		v3 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v3.AuxInt = ssa.Int32ToAuxInt(64)
+		v3.AuxInt = ssa.Uint32ToAuxInt(64)
 		v4 := b.NewValue0(v.Pos, ssaop.OpS390XMOVBZreg, typ.UInt64)
 		v4.AddArg(y)
 		v3.AddArg(v4)
@@ -5950,11 +5950,11 @@ func rewriteValue_OpS390XADDload(v *ssa.Value) bool {
 	v_1 := v.Args[1]
 	v_0 := v.Args[0]
 	b := v.Block
-	// match: (ADDload <t> [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
+	typ := &b.Func.Config.Types
+	// match: (ADDload [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
 	// cond: ssa.IsSamePtr(ptr1, ptr2)
-	// result: (ADD x (LGDR <t> y))
+	// result: (ADD x (LGDR <typ.UInt64> y))
 	for {
-		t := v.Type
 		off := ssa.AuxIntToInt32(v.AuxInt)
 		sym := ssa.AuxToSym(v.Aux)
 		x := v_0
@@ -5968,7 +5968,7 @@ func rewriteValue_OpS390XADDload(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XADD)
-		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, t)
+		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, typ.UInt64)
 		v0.AddArg(y)
 		v.AddArg2(x, v0)
 		return true
@@ -6427,11 +6427,11 @@ func rewriteValue_OpS390XANDload(v *ssa.Value) bool {
 	v_1 := v.Args[1]
 	v_0 := v.Args[0]
 	b := v.Block
-	// match: (ANDload <t> [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
+	typ := &b.Func.Config.Types
+	// match: (ANDload [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
 	// cond: ssa.IsSamePtr(ptr1, ptr2)
-	// result: (AND x (LGDR <t> y))
+	// result: (AND x (LGDR <typ.UInt64> y))
 	for {
-		t := v.Type
 		off := ssa.AuxIntToInt32(v.AuxInt)
 		sym := ssa.AuxToSym(v.Aux)
 		x := v_0
@@ -6445,7 +6445,7 @@ func rewriteValue_OpS390XANDload(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XAND)
-		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, t)
+		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, typ.UInt64)
 		v0.AddArg(y)
 		v.AddArg2(x, v0)
 		return true
@@ -6560,7 +6560,7 @@ func rewriteValue_OpS390XCMPU(v *ssa.Value) bool {
 	b := v.Block
 	// match: (CMPU x (MOVDconst [c]))
 	// cond: ssa.IsU32Bit(c)
-	// result: (CMPUconst x [int32(c)])
+	// result: (CMPUconst x [uint32(c)])
 	for {
 		x := v_0
 		if v_1.Op != ssaop.OpS390XMOVDconst {
@@ -6571,13 +6571,13 @@ func rewriteValue_OpS390XCMPU(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(int32(c))
+		v.AuxInt = ssa.Uint32ToAuxInt(uint32(c))
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPU (MOVDconst [c]) x)
 	// cond: ssa.IsU32Bit(c)
-	// result: (InvertFlags (CMPUconst x [int32(c)]))
+	// result: (InvertFlags (CMPUconst x [uint32(c)]))
 	for {
 		if v_0.Op != ssaop.OpS390XMOVDconst {
 			break
@@ -6589,7 +6589,7 @@ func rewriteValue_OpS390XCMPU(v *ssa.Value) bool {
 		}
 		v.Reset(ssaop.OpS390XInvertFlags)
 		v0 := b.NewValue0(v.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-		v0.AuxInt = ssa.Int32ToAuxInt(int32(c))
+		v0.AuxInt = ssa.Uint32ToAuxInt(uint32(c))
 		v0.AddArg(x)
 		v.AddArg(v0)
 		return true
@@ -6617,7 +6617,7 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 	// cond: uint64(x)==uint64(y)
 	// result: (FlagEQ)
 	for {
-		y := ssa.AuxIntToInt32(v.AuxInt)
+		y := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVDconst {
 			break
 		}
@@ -6632,7 +6632,7 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 	// cond: uint64(x)<uint64(y)
 	// result: (FlagLT)
 	for {
-		y := ssa.AuxIntToInt32(v.AuxInt)
+		y := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVDconst {
 			break
 		}
@@ -6647,7 +6647,7 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 	// cond: uint64(x)>uint64(y)
 	// result: (FlagGT)
 	for {
-		y := ssa.AuxIntToInt32(v.AuxInt)
+		y := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVDconst {
 			break
 		}
@@ -6659,30 +6659,30 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 		return true
 	}
 	// match: (CMPUconst (SRDconst _ [c]) [n])
-	// cond: c > 0 && c < 64 && (1<<uint(64-c)) <= uint64(uint32(n))
+	// cond: c > 0 && c < 64 && (1<<uint(64-c)) <= uint64(n)
 	// result: (FlagLT)
 	for {
-		n := ssa.AuxIntToInt32(v.AuxInt)
+		n := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XSRDconst {
 			break
 		}
 		c := ssa.AuxIntToUint8(v_0.AuxInt)
-		if !(c > 0 && c < 64 && (1<<uint(64-c)) <= uint64(uint32(n))) {
+		if !(c > 0 && c < 64 && (1<<uint(64-c)) <= uint64(n)) {
 			break
 		}
 		v.Reset(ssaop.OpS390XFlagLT)
 		return true
 	}
 	// match: (CMPUconst (RISBGZ x {r}) [c])
-	// cond: r.OutMask() < uint64(uint32(c))
+	// cond: r.OutMask() < uint64(c)
 	// result: (FlagLT)
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XRISBGZ {
 			break
 		}
 		r := ssa.AuxToS390xRotateParams(v_0.Aux)
-		if !(r.OutMask() < uint64(uint32(c))) {
+		if !(r.OutMask() < uint64(c)) {
 			break
 		}
 		v.Reset(ssaop.OpS390XFlagLT)
@@ -6691,67 +6691,67 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 	// match: (CMPUconst (MOVWZreg x) [c])
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVWZreg {
 			break
 		}
 		x := v_0.Args[0]
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPUconst x:(MOVHZreg _) [c])
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		x := v_0
 		if x.Op != ssaop.OpS390XMOVHZreg {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPUconst x:(MOVHreg _) [c])
-	// cond: c >= 0
+	// cond: c < 1<<31
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		x := v_0
-		if x.Op != ssaop.OpS390XMOVHreg || !(c >= 0) {
+		if x.Op != ssaop.OpS390XMOVHreg || !(c < 1<<31) {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPUconst x:(MOVBZreg _) [c])
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		x := v_0
 		if x.Op != ssaop.OpS390XMOVBZreg {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPUconst x:(MOVBreg _) [c])
-	// cond: c >= 0
+	// cond: c < 1<<31
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		x := v_0
-		if x.Op != ssaop.OpS390XMOVBreg || !(c >= 0) {
+		if x.Op != ssaop.OpS390XMOVBreg || !(c < 1<<31) {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
@@ -6759,7 +6759,7 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 	// cond: int32(m) >= 0
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVWZreg {
 			break
 		}
@@ -6772,7 +6772,7 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
@@ -6780,7 +6780,7 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 	// cond: int32(m) >= 0
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVWreg {
 			break
 		}
@@ -6793,7 +6793,7 @@ func rewriteValue_OpS390XCMPUconst(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
@@ -6901,7 +6901,7 @@ func rewriteValue_OpS390XCMPWU(v *ssa.Value) bool {
 	v_0 := v.Args[0]
 	b := v.Block
 	// match: (CMPWU x (MOVDconst [c]))
-	// result: (CMPWUconst x [int32(c)])
+	// result: (CMPWUconst x [uint32(c)])
 	for {
 		x := v_0
 		if v_1.Op != ssaop.OpS390XMOVDconst {
@@ -6909,12 +6909,12 @@ func rewriteValue_OpS390XCMPWU(v *ssa.Value) bool {
 		}
 		c := ssa.AuxIntToInt64(v_1.AuxInt)
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(int32(c))
+		v.AuxInt = ssa.Uint32ToAuxInt(uint32(c))
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPWU (MOVDconst [c]) x)
-	// result: (InvertFlags (CMPWUconst x [int32(c)]))
+	// result: (InvertFlags (CMPWUconst x [uint32(c)]))
 	for {
 		if v_0.Op != ssaop.OpS390XMOVDconst {
 			break
@@ -6923,7 +6923,7 @@ func rewriteValue_OpS390XCMPWU(v *ssa.Value) bool {
 		x := v_1
 		v.Reset(ssaop.OpS390XInvertFlags)
 		v0 := b.NewValue0(v.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-		v0.AuxInt = ssa.Int32ToAuxInt(int32(c))
+		v0.AuxInt = ssa.Uint32ToAuxInt(uint32(c))
 		v0.AddArg(x)
 		v.AddArg(v0)
 		return true
@@ -6996,45 +6996,45 @@ func rewriteValue_OpS390XCMPWU(v *ssa.Value) bool {
 func rewriteValue_OpS390XCMPWUconst(v *ssa.Value) bool {
 	v_0 := v.Args[0]
 	// match: (CMPWUconst (MOVDconst [x]) [y])
-	// cond: uint32(x)==uint32(y)
+	// cond: uint32(x)==y
 	// result: (FlagEQ)
 	for {
-		y := ssa.AuxIntToInt32(v.AuxInt)
+		y := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVDconst {
 			break
 		}
 		x := ssa.AuxIntToInt64(v_0.AuxInt)
-		if !(uint32(x) == uint32(y)) {
+		if !(uint32(x) == y) {
 			break
 		}
 		v.Reset(ssaop.OpS390XFlagEQ)
 		return true
 	}
 	// match: (CMPWUconst (MOVDconst [x]) [y])
-	// cond: uint32(x)<uint32(y)
+	// cond: uint32(x)<y
 	// result: (FlagLT)
 	for {
-		y := ssa.AuxIntToInt32(v.AuxInt)
+		y := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVDconst {
 			break
 		}
 		x := ssa.AuxIntToInt64(v_0.AuxInt)
-		if !(uint32(x) < uint32(y)) {
+		if !(uint32(x) < y) {
 			break
 		}
 		v.Reset(ssaop.OpS390XFlagLT)
 		return true
 	}
 	// match: (CMPWUconst (MOVDconst [x]) [y])
-	// cond: uint32(x)>uint32(y)
+	// cond: uint32(x)>y
 	// result: (FlagGT)
 	for {
-		y := ssa.AuxIntToInt32(v.AuxInt)
+		y := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVDconst {
 			break
 		}
 		x := ssa.AuxIntToInt64(v_0.AuxInt)
-		if !(uint32(x) > uint32(y)) {
+		if !(uint32(x) > y) {
 			break
 		}
 		v.Reset(ssaop.OpS390XFlagGT)
@@ -7044,7 +7044,7 @@ func rewriteValue_OpS390XCMPWUconst(v *ssa.Value) bool {
 	// cond: 0xff < c
 	// result: (FlagLT)
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVBZreg || !(0xff < c) {
 			break
 		}
@@ -7055,7 +7055,7 @@ func rewriteValue_OpS390XCMPWUconst(v *ssa.Value) bool {
 	// cond: 0xffff < c
 	// result: (FlagLT)
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVHZreg || !(0xffff < c) {
 			break
 		}
@@ -7063,30 +7063,30 @@ func rewriteValue_OpS390XCMPWUconst(v *ssa.Value) bool {
 		return true
 	}
 	// match: (CMPWUconst (SRWconst _ [c]) [n])
-	// cond: c > 0 && c < 32 && (1<<uint(32-c)) <= uint32(n)
+	// cond: c > 0 && c < 32 && (1<<uint(32-c)) <= n
 	// result: (FlagLT)
 	for {
-		n := ssa.AuxIntToInt32(v.AuxInt)
+		n := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XSRWconst {
 			break
 		}
 		c := ssa.AuxIntToUint8(v_0.AuxInt)
-		if !(c > 0 && c < 32 && (1<<uint(32-c)) <= uint32(n)) {
+		if !(c > 0 && c < 32 && (1<<uint(32-c)) <= n) {
 			break
 		}
 		v.Reset(ssaop.OpS390XFlagLT)
 		return true
 	}
 	// match: (CMPWUconst (ANDWconst _ [m]) [n])
-	// cond: uint32(m) < uint32(n)
+	// cond: uint32(m) < n
 	// result: (FlagLT)
 	for {
-		n := ssa.AuxIntToInt32(v.AuxInt)
+		n := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XANDWconst {
 			break
 		}
 		m := ssa.AuxIntToInt32(v_0.AuxInt)
-		if !(uint32(m) < uint32(n)) {
+		if !(uint32(m) < n) {
 			break
 		}
 		v.Reset(ssaop.OpS390XFlagLT)
@@ -7095,26 +7095,26 @@ func rewriteValue_OpS390XCMPWUconst(v *ssa.Value) bool {
 	// match: (CMPWUconst (MOVWreg x) [c])
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVWreg {
 			break
 		}
 		x := v_0.Args[0]
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPWUconst (MOVWZreg x) [c])
 	// result: (CMPWUconst x [c])
 	for {
-		c := ssa.AuxIntToInt32(v.AuxInt)
+		c := ssa.AuxIntToUint32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVWZreg {
 			break
 		}
 		x := v_0.Args[0]
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(c)
 		v.AddArg(x)
 		return true
 	}
@@ -7221,7 +7221,7 @@ func rewriteValue_OpS390XCMPWconst(v *ssa.Value) bool {
 	}
 	// match: (CMPWconst x:(SRWconst _ [c]) [n])
 	// cond: c > 0 && n >= 0
-	// result: (CMPWUconst x [n])
+	// result: (CMPWUconst x [uint32(n)])
 	for {
 		n := ssa.AuxIntToInt32(v.AuxInt)
 		x := v_0
@@ -7233,7 +7233,7 @@ func rewriteValue_OpS390XCMPWconst(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(n)
+		v.AuxInt = ssa.Uint32ToAuxInt(uint32(n))
 		v.AddArg(x)
 		return true
 	}
@@ -7409,7 +7409,7 @@ func rewriteValue_OpS390XCMPconst(v *ssa.Value) bool {
 	}
 	// match: (CMPconst (MOVWZreg x:(ANDWconst [m] _)) [c])
 	// cond: int32(m) >= 0 && c >= 0
-	// result: (CMPWUconst x [c])
+	// result: (CMPWUconst x [uint32(c)])
 	for {
 		c := ssa.AuxIntToInt32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVWZreg {
@@ -7424,13 +7424,13 @@ func rewriteValue_OpS390XCMPconst(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(uint32(c))
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPconst (MOVWreg x:(ANDWconst [m] _)) [c])
 	// cond: int32(m) >= 0 && c >= 0
-	// result: (CMPWUconst x [c])
+	// result: (CMPWUconst x [uint32(c)])
 	for {
 		c := ssa.AuxIntToInt32(v.AuxInt)
 		if v_0.Op != ssaop.OpS390XMOVWreg {
@@ -7445,13 +7445,13 @@ func rewriteValue_OpS390XCMPconst(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPWUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(c)
+		v.AuxInt = ssa.Uint32ToAuxInt(uint32(c))
 		v.AddArg(x)
 		return true
 	}
 	// match: (CMPconst x:(SRDconst _ [c]) [n])
 	// cond: c > 0 && n >= 0
-	// result: (CMPUconst x [n])
+	// result: (CMPUconst x [uint32(n)])
 	for {
 		n := ssa.AuxIntToInt32(v.AuxInt)
 		x := v_0
@@ -7463,7 +7463,7 @@ func rewriteValue_OpS390XCMPconst(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XCMPUconst)
-		v.AuxInt = ssa.Int32ToAuxInt(n)
+		v.AuxInt = ssa.Uint32ToAuxInt(uint32(n))
 		v.AddArg(x)
 		return true
 	}
@@ -11093,11 +11093,11 @@ func rewriteValue_OpS390XMULLDload(v *ssa.Value) bool {
 	v_1 := v.Args[1]
 	v_0 := v.Args[0]
 	b := v.Block
-	// match: (MULLDload <t> [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
+	typ := &b.Func.Config.Types
+	// match: (MULLDload [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
 	// cond: ssa.IsSamePtr(ptr1, ptr2)
-	// result: (MULLD x (LGDR <t> y))
+	// result: (MULLD x (LGDR <typ.UInt64> y))
 	for {
-		t := v.Type
 		off := ssa.AuxIntToInt32(v.AuxInt)
 		sym := ssa.AuxToSym(v.Aux)
 		x := v_0
@@ -11111,7 +11111,7 @@ func rewriteValue_OpS390XMULLDload(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XMULLD)
-		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, t)
+		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, typ.UInt64)
 		v0.AddArg(y)
 		v.AddArg2(x, v0)
 		return true
@@ -11855,11 +11855,11 @@ func rewriteValue_OpS390XORload(v *ssa.Value) bool {
 	v_1 := v.Args[1]
 	v_0 := v.Args[0]
 	b := v.Block
-	// match: (ORload <t> [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
+	typ := &b.Func.Config.Types
+	// match: (ORload [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
 	// cond: ssa.IsSamePtr(ptr1, ptr2)
-	// result: (OR x (LGDR <t> y))
+	// result: (OR x (LGDR <typ.UInt64> y))
 	for {
-		t := v.Type
 		off := ssa.AuxIntToInt32(v.AuxInt)
 		sym := ssa.AuxToSym(v.Aux)
 		x := v_0
@@ -11873,7 +11873,7 @@ func rewriteValue_OpS390XORload(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XOR)
-		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, t)
+		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, typ.UInt64)
 		v0.AddArg(y)
 		v.AddArg2(x, v0)
 		return true
@@ -13840,11 +13840,11 @@ func rewriteValue_OpS390XSUBload(v *ssa.Value) bool {
 	v_1 := v.Args[1]
 	v_0 := v.Args[0]
 	b := v.Block
-	// match: (SUBload <t> [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
+	typ := &b.Func.Config.Types
+	// match: (SUBload [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
 	// cond: ssa.IsSamePtr(ptr1, ptr2)
-	// result: (SUB x (LGDR <t> y))
+	// result: (SUB x (LGDR <typ.UInt64> y))
 	for {
-		t := v.Type
 		off := ssa.AuxIntToInt32(v.AuxInt)
 		sym := ssa.AuxToSym(v.Aux)
 		x := v_0
@@ -13858,7 +13858,7 @@ func rewriteValue_OpS390XSUBload(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XSUB)
-		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, t)
+		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, typ.UInt64)
 		v0.AddArg(y)
 		v.AddArg2(x, v0)
 		return true
@@ -14247,11 +14247,11 @@ func rewriteValue_OpS390XXORload(v *ssa.Value) bool {
 	v_1 := v.Args[1]
 	v_0 := v.Args[0]
 	b := v.Block
-	// match: (XORload <t> [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
+	typ := &b.Func.Config.Types
+	// match: (XORload [off] {sym} x ptr1 (FMOVDstore [off] {sym} ptr2 y _))
 	// cond: ssa.IsSamePtr(ptr1, ptr2)
-	// result: (XOR x (LGDR <t> y))
+	// result: (XOR x (LGDR <typ.UInt64> y))
 	for {
-		t := v.Type
 		off := ssa.AuxIntToInt32(v.AuxInt)
 		sym := ssa.AuxToSym(v.Aux)
 		x := v_0
@@ -14265,7 +14265,7 @@ func rewriteValue_OpS390XXORload(v *ssa.Value) bool {
 			break
 		}
 		v.Reset(ssaop.OpS390XXOR)
-		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, t)
+		v0 := b.NewValue0(v_2.Pos, ssaop.OpS390XLGDR, typ.UInt64)
 		v0.AddArg(y)
 		v.AddArg2(x, v0)
 		return true
@@ -14857,6 +14857,7 @@ func rewriteValue_OpZero(v *ssa.Value) bool {
 	v_1 := v.Args[1]
 	v_0 := v.Args[0]
 	b := v.Block
+	typ := &b.Func.Config.Types
 	// match: (Zero [0] _ mem)
 	// result: mem
 	for {
@@ -15004,7 +15005,7 @@ func rewriteValue_OpZero(v *ssa.Value) bool {
 	}
 	// match: (Zero [s] destptr mem)
 	// cond: s > 1024
-	// result: (LoweredZero [s%256] destptr (ADDconst <destptr.Type> destptr [(int32(s)/256-1)*256]) mem)
+	// result: (LoweredZero [s%256] destptr (ADD <destptr.Type> destptr (MOVDconst [(s/256-1)*256])) mem)
 	for {
 		s := ssa.AuxIntToInt64(v.AuxInt)
 		destptr := v_0
@@ -15014,9 +15015,10 @@ func rewriteValue_OpZero(v *ssa.Value) bool {
 		}
 		v.Reset(ssaop.OpS390XLoweredZero)
 		v.AuxInt = ssa.Int64ToAuxInt(s % 256)
-		v0 := b.NewValue0(v.Pos, ssaop.OpS390XADDconst, destptr.Type)
-		v0.AuxInt = ssa.Int32ToAuxInt((int32(s)/256 - 1) * 256)
-		v0.AddArg(destptr)
+		v0 := b.NewValue0(v.Pos, ssaop.OpS390XADD, destptr.Type)
+		v1 := b.NewValue0(v.Pos, ssaop.OpS390XMOVDconst, typ.UInt64)
+		v1.AuxInt = ssa.Int64ToAuxInt((s/256 - 1) * 256)
+		v0.AddArg2(destptr, v1)
 		v.AddArg3(destptr, v0, mem)
 		return true
 	}
@@ -15207,14 +15209,14 @@ func RewriteBlock(b *ssa.Block) bool {
 			return true
 		}
 		// match: (BRC {c} (CMPUconst x [y]) yes no)
-		// cond: y == int32(uint8(y))
+		// cond: y == uint32(uint8(y))
 		// result: (CLGIJ {c&^s390x.Unordered} x [uint8(y)] yes no)
 		for b.Controls[0].Op == ssaop.OpS390XCMPUconst {
 			v_0 := b.Controls[0]
-			y := ssa.AuxIntToInt32(v_0.AuxInt)
+			y := ssa.AuxIntToUint32(v_0.AuxInt)
 			x := v_0.Args[0]
 			c := ssa.AuxToS390xCCMask(b.Aux)
-			if !(y == int32(uint8(y))) {
+			if !(y == uint32(uint8(y))) {
 				break
 			}
 			b.ResetWithControl(block.BlockS390XCLGIJ, x)
@@ -15223,14 +15225,14 @@ func RewriteBlock(b *ssa.Block) bool {
 			return true
 		}
 		// match: (BRC {c} (CMPWUconst x [y]) yes no)
-		// cond: y == int32(uint8(y))
+		// cond: y == uint32(uint8(y))
 		// result: (CLIJ {c&^s390x.Unordered} x [uint8(y)] yes no)
 		for b.Controls[0].Op == ssaop.OpS390XCMPWUconst {
 			v_0 := b.Controls[0]
-			y := ssa.AuxIntToInt32(v_0.AuxInt)
+			y := ssa.AuxIntToUint32(v_0.AuxInt)
 			x := v_0.Args[0]
 			c := ssa.AuxToS390xCCMask(b.Aux)
-			if !(y == int32(uint8(y))) {
+			if !(y == uint32(uint8(y))) {
 				break
 			}
 			b.ResetWithControl(block.BlockS390XCLIJ, x)
@@ -15370,7 +15372,7 @@ func RewriteBlock(b *ssa.Block) bool {
 		// result: (CLIJ {s390x.LessOrEqual} x [255] yes no)
 		for b.Controls[0].Op == ssaop.OpS390XCMPWUconst {
 			v_0 := b.Controls[0]
-			if ssa.AuxIntToInt32(v_0.AuxInt) != 256 {
+			if ssa.AuxIntToUint32(v_0.AuxInt) != 256 {
 				break
 			}
 			x := v_0.Args[0]
@@ -15386,7 +15388,7 @@ func RewriteBlock(b *ssa.Block) bool {
 		// result: (CLGIJ {s390x.LessOrEqual} x [255] yes no)
 		for b.Controls[0].Op == ssaop.OpS390XCMPUconst {
 			v_0 := b.Controls[0]
-			if ssa.AuxIntToInt32(v_0.AuxInt) != 256 {
+			if ssa.AuxIntToUint32(v_0.AuxInt) != 256 {
 				break
 			}
 			x := v_0.Args[0]
@@ -15402,7 +15404,7 @@ func RewriteBlock(b *ssa.Block) bool {
 		// result: (CLIJ {s390x.Greater} x [255] yes no)
 		for b.Controls[0].Op == ssaop.OpS390XCMPWUconst {
 			v_0 := b.Controls[0]
-			if ssa.AuxIntToInt32(v_0.AuxInt) != 256 {
+			if ssa.AuxIntToUint32(v_0.AuxInt) != 256 {
 				break
 			}
 			x := v_0.Args[0]
@@ -15418,7 +15420,7 @@ func RewriteBlock(b *ssa.Block) bool {
 		// result: (CLGIJ {s390x.Greater} x [255] yes no)
 		for b.Controls[0].Op == ssaop.OpS390XCMPUconst {
 			v_0 := b.Controls[0]
-			if ssa.AuxIntToInt32(v_0.AuxInt) != 256 {
+			if ssa.AuxIntToUint32(v_0.AuxInt) != 256 {
 				break
 			}
 			x := v_0.Args[0]
@@ -15462,31 +15464,15 @@ func RewriteBlock(b *ssa.Block) bool {
 			b.Aux = ssa.S390xCCMaskToAux(c)
 			return true
 		}
-		// match: (BRC {c} (CMPUconst x [y]) yes no)
-		// cond: y == int32( int8(y)) && (c == s390x.Equal || c == s390x.LessOrGreater)
-		// result: (CGIJ {c} x [ int8(y)] yes no)
-		for b.Controls[0].Op == ssaop.OpS390XCMPUconst {
-			v_0 := b.Controls[0]
-			y := ssa.AuxIntToInt32(v_0.AuxInt)
-			x := v_0.Args[0]
-			c := ssa.AuxToS390xCCMask(b.Aux)
-			if !(y == int32(int8(y)) && (c == s390x.Equal || c == s390x.LessOrGreater)) {
-				break
-			}
-			b.ResetWithControl(block.BlockS390XCGIJ, x)
-			b.AuxInt = ssa.Int8ToAuxInt(int8(y))
-			b.Aux = ssa.S390xCCMaskToAux(c)
-			return true
-		}
 		// match: (BRC {c} (CMPWUconst x [y]) yes no)
-		// cond: y == int32( int8(y)) && (c == s390x.Equal || c == s390x.LessOrGreater)
-		// result: (CIJ {c} x [ int8(y)] yes no)
+		// cond: int32(y) == int32(int8(y)) && (c == s390x.Equal || c == s390x.LessOrGreater)
+		// result: (CIJ {c} x [int8(y)] yes no)
 		for b.Controls[0].Op == ssaop.OpS390XCMPWUconst {
 			v_0 := b.Controls[0]
-			y := ssa.AuxIntToInt32(v_0.AuxInt)
+			y := ssa.AuxIntToUint32(v_0.AuxInt)
 			x := v_0.Args[0]
 			c := ssa.AuxToS390xCCMask(b.Aux)
-			if !(y == int32(int8(y)) && (c == s390x.Equal || c == s390x.LessOrGreater)) {
+			if !(int32(y) == int32(int8(y)) && (c == s390x.Equal || c == s390x.LessOrGreater)) {
 				break
 			}
 			b.ResetWithControl(block.BlockS390XCIJ, x)
@@ -16494,7 +16480,7 @@ func RewriteBlock(b *ssa.Block) bool {
 		}
 		// match: (CLGRJ {c} x (MOVDconst [y]) yes no)
 		// cond: !isU8Bit(y) && ssa.IsU32Bit(y)
-		// result: (BRC {c} (CMPUconst x [int32(y)]) yes no)
+		// result: (BRC {c} (CMPUconst x [uint32(y)]) yes no)
 		for b.Controls[1].Op == ssaop.OpS390XMOVDconst {
 			x := b.Controls[0]
 			v_1 := b.Controls[1]
@@ -16504,7 +16490,7 @@ func RewriteBlock(b *ssa.Block) bool {
 				break
 			}
 			v0 := b.NewValue0(x.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-			v0.AuxInt = ssa.Int32ToAuxInt(int32(y))
+			v0.AuxInt = ssa.Uint32ToAuxInt(uint32(y))
 			v0.AddArg(x)
 			b.ResetWithControl(block.BlockS390XBRC, v0)
 			b.Aux = ssa.S390xCCMaskToAux(c)
@@ -16512,7 +16498,7 @@ func RewriteBlock(b *ssa.Block) bool {
 		}
 		// match: (CLGRJ {c} (MOVDconst [x]) y yes no)
 		// cond: !isU8Bit(x) && ssa.IsU32Bit(x)
-		// result: (BRC {c.ReverseComparison()} (CMPUconst y [int32(x)]) yes no)
+		// result: (BRC {c.ReverseComparison()} (CMPUconst y [uint32(x)]) yes no)
 		for b.Controls[0].Op == ssaop.OpS390XMOVDconst {
 			v_0 := b.Controls[0]
 			x := ssa.AuxIntToInt64(v_0.AuxInt)
@@ -16522,7 +16508,7 @@ func RewriteBlock(b *ssa.Block) bool {
 				break
 			}
 			v0 := b.NewValue0(v_0.Pos, ssaop.OpS390XCMPUconst, types.TypeFlags)
-			v0.AuxInt = ssa.Int32ToAuxInt(int32(x))
+			v0.AuxInt = ssa.Uint32ToAuxInt(uint32(x))
 			v0.AddArg(y)
 			b.ResetWithControl(block.BlockS390XBRC, v0)
 			b.Aux = ssa.S390xCCMaskToAux(c.ReverseComparison())
@@ -16744,7 +16730,7 @@ func RewriteBlock(b *ssa.Block) bool {
 		}
 		// match: (CLRJ {c} x (MOVDconst [y]) yes no)
 		// cond: !isU8Bit(y) && ssa.IsU32Bit(y)
-		// result: (BRC {c} (CMPWUconst x [int32(y)]) yes no)
+		// result: (BRC {c} (CMPWUconst x [uint32(y)]) yes no)
 		for b.Controls[1].Op == ssaop.OpS390XMOVDconst {
 			x := b.Controls[0]
 			v_1 := b.Controls[1]
@@ -16754,7 +16740,7 @@ func RewriteBlock(b *ssa.Block) bool {
 				break
 			}
 			v0 := b.NewValue0(x.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-			v0.AuxInt = ssa.Int32ToAuxInt(int32(y))
+			v0.AuxInt = ssa.Uint32ToAuxInt(uint32(y))
 			v0.AddArg(x)
 			b.ResetWithControl(block.BlockS390XBRC, v0)
 			b.Aux = ssa.S390xCCMaskToAux(c)
@@ -16762,7 +16748,7 @@ func RewriteBlock(b *ssa.Block) bool {
 		}
 		// match: (CLRJ {c} (MOVDconst [x]) y yes no)
 		// cond: !isU8Bit(x) && ssa.IsU32Bit(x)
-		// result: (BRC {c.ReverseComparison()} (CMPWUconst y [int32(x)]) yes no)
+		// result: (BRC {c.ReverseComparison()} (CMPWUconst y [uint32(x)]) yes no)
 		for b.Controls[0].Op == ssaop.OpS390XMOVDconst {
 			v_0 := b.Controls[0]
 			x := ssa.AuxIntToInt64(v_0.AuxInt)
@@ -16772,7 +16758,7 @@ func RewriteBlock(b *ssa.Block) bool {
 				break
 			}
 			v0 := b.NewValue0(v_0.Pos, ssaop.OpS390XCMPWUconst, types.TypeFlags)
-			v0.AuxInt = ssa.Int32ToAuxInt(int32(x))
+			v0.AuxInt = ssa.Uint32ToAuxInt(uint32(x))
 			v0.AddArg(y)
 			b.ResetWithControl(block.BlockS390XBRC, v0)
 			b.Aux = ssa.S390xCCMaskToAux(c.ReverseComparison())
