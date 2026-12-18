@@ -3,13 +3,12 @@
 Status report for rebasing Tailscale's patches onto upstream Go 1.28.
 
 - **New branch:** `tailscale.go1.28` (prepared locally as
-  `bradfitz/tailscale.go1.28`), based on upstream **`master`** at
-  `792854237a` ("os: retry EINTR in Chtimes", 2026-11-30). Upstream is
-  in the Go 1.28 freeze, but `release-branch.go1.28` hasn't been cut
-  yet (that normally happens at RC1). We branched early so that we can
-  start testing ahead of the February release. When upstream cuts
-  `release-branch.go1.28`, merge it in. That merge should be painless
-  because the release branch forks from master.
+  `bradfitz/tailscale.go1.28`). It now tracks upstream
+  **`release-branch.go1.28`** and is at **`go1.28rc1`** as of
+  2026-12-18. It was first created from upstream `master` at
+  `792854237a` ("os: retry EINTR in Chtimes", 2026-11-30), during the
+  freeze but before the release branch was cut, so that we could start
+  testing early. See the follow-ups log for the merges since then.
 - **Source branch:** `tailscale.go1.27` (40 non-merge commits on top of
   its upstream merge-base, `go1.27.4`).
 - **Result:** 19 commits. Of the other 21 tailscale.go1.27 commits, 18
@@ -95,8 +94,8 @@ Upstream changes in Go 1.28 that required more than a mechanical pick:
     be enabled from net/http's own tests in 1.28
     (`Protocols.SetHTTP3` is in `export_test.go`). The response-write
     enforcer isn't wired into it, so `TestSetResponseWriteEnforcer`
-    skips h3. **If upstream exposes HTTP/3 publicly in a later
-    release, the enforcer needs an HTTP/3 hook too.**
+    skips h3. Upstream isn't making HTTP/3 public in Go 1.28, so no
+    HTTP/3 hook is needed.
 - **cmd/go: print flags in -h** (upstream `21efdeed18`) added usage
   strings to every build flag. `-cachebinary` (#149) got one too.
 
@@ -229,9 +228,11 @@ go1.27.1:
 
 ## Follow-ups
 
-- [ ] Push `bradfitz/tailscale.go1.28` as `tailscale.go1.28`, confirm
-      the CI release `build-<sha>` appears, then point tailscale.com's
-      `go.toolchain.next.branch` / `.next.rev` at it.
+- [x] 2026-12-01: pushed as `tailscale.go1.28` (`4e498184e1`). CI
+      published `build-4e498184e1908ce37db559fa24e965fb5cc2d2de`, and the
+      downloaded toolchain reports the stamped rev.
+- [ ] Point tailscale.com's `go.toolchain.next.branch` / `.next.rev`
+      at `tailscale.go1.28`.
 - [ ] Push `bradfitz/go1.27-ci` to `tailscale.go1.27` (or open a PR) so
       the workflow is the same on both branches.
 - [ ] Push tsgotest `bradfitz/tsgo128`, which builds on the unpushed
@@ -252,7 +253,20 @@ go1.27.1:
       check now accepts a trailing tag. Rebuilt with the rev placeholder
       replaced; tsgotest (17/17) and the in-tree tests listed under
       Validation pass, cmd/go on a cold build cache.
-- [ ] Merge upstream `release-branch.go1.28` once it's cut at RC1, then
-      the RCs, then go1.28.0.
-- [ ] If upstream makes HTTP/3 public, add an HTTP/3 hook for
-      `SetResponseWriteEnforcer` (#55).
+- [x] 2026-12-18: merged upstream `release-branch.go1.28` at
+      **`go1.28rc1`** (87 commits on top of `aeff46aef2`, which the
+      release branch already contains, so no master-only commits are
+      carried). No conflicts and no fixups needed. Our diff against
+      `go1.28rc1` touches exactly the 56 files our patches account for.
+      Rebuilt with the rev placeholder replaced; tsgotest (17/17) and
+      the in-tree tests listed under Validation pass, including cmd/go,
+      all on a scratch build cache.
+- [x] 2026-12-18: cherry-picked tailscale.go1.27
+      [PR #202](https://github.com/tailscale/go/pull/202) (`9e2a3199de`,
+      "runtime: snapshot timer metrics together, deflake zombie tests",
+      #141) while it was still out for review. It applied cleanly, with
+      `metrics.go` auto-merged. The Tailscale runtime tests pass 30 times
+      in a row, also at GOMAXPROCS 1, 2 and 8, and the previously flaky
+      zombie lifetime/metrics tests pass 300 times in a row. If review
+      changes #202 before it merges, re-pick the final version here.
+- [ ] Merge upstream `release-branch.go1.28` for later RCs and go1.28.0.
